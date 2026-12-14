@@ -372,13 +372,40 @@ try:
 except Exception as exc:
     source_status["Arbeitnow"] = "error: " + str(exc)[:160]
 
+# Curated employer listing: Asymmetri Business Analyst.
+# The employer page describes this as remote / work-from-anywhere, but does not
+# explicitly name India as an eligible hiring country. Keep it in verification.
+add({
+    "id": "asymmetri-business-analyst-2026",
+    "company": "Asymmetri",
+    "title": "Business Analyst",
+    "location": "Remote (country eligibility to confirm)",
+    "salary": "INR 15–18 lakh per year",
+    "url": "https://www.asymmetri.ai/careers/positions/business-analyst",
+    "source_url": "https://www.asymmetri.ai/careers/positions/business-analyst",
+    "source": "Asymmetri Careers",
+    "description": (
+        "Official careers page lists a full-time remote Business Analyst role for 2–3 years of experience. "
+        "Work includes client discovery, process mapping, pain-point analysis, requirements, user stories, "
+        "acceptance criteria, data analysis and post-launch outcomes. Requirements include SQL and spreadsheets, "
+        "with Power BI or Looker, Jira, Notion and Figma in the toolkit. The employer describes a remote team "
+        "across time zones and says team members can work from anywhere. India-specific employment/contract "
+        "eligibility is not explicitly stated; confirm this with hey@asymmetri.ai before applying."
+    ),
+    "tags": "SQL, Excel, Requirements Gathering, User Stories, Stakeholder Management, Power BI, Jira",
+    "track": "verify",
+    "eligibility": "Employer describes the role as remote/work-from-anywhere, but does not explicitly confirm India hiring. Ask hey@asymmetri.ai to confirm India eligibility before investing in an application.",
+    "sponsor": False,
+    "date": "2026-11-09T00:00:00Z",
+})
+
 # Deduplicate by employer and title; prefer the record with strongest eligibility evidence.
 unique = {}
 priority = {"india": 5, "visa": 4, "relocation": 3, "verify": 2, "not_india": 1}
 for job in jobs:
     key = (job.get("company", "").strip().lower(), job.get("title", "").strip().lower())
     old = unique.get(key)
-    if old is None or priority.get(job.get("track"), 0) > priority.get(old.get("track"), 0) or job["score"] > old["score"]:
+    if old is None or (priority.get(job.get("track"), 0), job["score"]) > (priority.get(old.get("track"), 0), old["score"]):
         unique[key] = job
 jobs = sorted(unique.values(), key=lambda item: (
     priority.get(item.get("track"), 0), item.get("score", 0), item.get("date", "")
