@@ -1,0 +1,7 @@
+{
+  "updated_at": null,
+  "lookback_days": 45,
+  "jobs": [],
+  "sources": {},
+  "note": "The scheduled GitHub Actions workflow will populate this file after the first successful run."
+}
