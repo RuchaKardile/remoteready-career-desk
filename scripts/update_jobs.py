@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Refresh the RemoteReady public job-feed dataset."""
+"""Refresh RemoteReady's curated public remote and relocation job feed."""
 import json
 import re
+import time
 import urllib.request
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
@@ -12,21 +13,36 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "jobs.json"
 NOW = datetime.now(timezone.utc)
 CUTOFF = NOW - timedelta(days=45)
+
 ROLE_RE = re.compile(
     r"business analyst|business systems analyst|business intelligence analyst|"
-    r"bi analyst|data analyst|operations analyst|product analyst|"
-    r"strategy.{0,12}operations|revenue operations|reporting analyst|process analyst",
+    r"bi analyst|data analyst|operations analyst|business operations analyst|"
+    r"product analyst|strategy.{0,12}operations|revenue operations|"
+    r"reporting analyst|process analyst|procurement analyst|supply chain analyst|"
+    r"retail analyst|merchandising analyst|category analyst|commercial analyst|"
+    r"customer insights analyst|business performance analyst",
     re.I,
 )
 DEV_RE = re.compile(
     r"software engineer|frontend|back.?end|full.?stack|python developer|"
-    r"machine learning engineer|devops engineer",
+    r"machine learning engineer|devops engineer|site reliability engineer",
     re.I,
 )
 TARGET_COUNTRIES = (
     "united kingdom", "uk", "netherlands", "ireland",
     "united arab emirates", "uae", "australia", "new zealand",
     "denmark", "united states", "usa",
+)
+SPONSOR_YES = re.compile(
+    r"visa sponsorship|sponsorship available|sponsor(?:s|ed|ing)? work visa|"
+    r"work permit sponsorship|immigration sponsorship|relocation assistance|"
+    r"relocation package|we can sponsor|will sponsor",
+    re.I,
+)
+SPONSOR_NO = re.compile(
+    r"no visa sponsorship|cannot sponsor|can't sponsor|not able to sponsor|"
+    r"unable to sponsor|without sponsorship|must already have (?:the )?right to work",
+    re.I,
 )
 
 def fetch(url):
@@ -55,23 +71,32 @@ def role_type(title):
     title = (title or "").lower()
     if re.search(r"business analyst|business systems|requirements analyst|process analyst", title):
         return "ba"
-    if re.search(r"business intelligence|bi analyst|data analyst|reporting analyst", title):
+    if re.search(r"business intelligence|\bbi analyst\b|data analyst|reporting analyst|insights analyst", title):
         return "bi"
-    if re.search(r"operations analyst|product analyst|strategy", title):
+    if re.search(r"operations analyst|product analyst|strategy|procurement analyst|supply chain analyst|retail analyst|merchandising analyst|category analyst|commercial analyst", title):
         return "ops"
     return "other"
 
+def sponsorship_signal(text):
+    if SPONSOR_NO.search(text or ""):
+        return False
+    return bool(SPONSOR_YES.search(text or ""))
+
 def location_track(location):
-    loc = (location or "").lower()
+    loc = (location or "").lower().strip()
+    if not loc or loc in ("remote", "remote (global)", "location not specified"):
+        return "verify", "Remote listing, but candidate-country eligibility is not stated"
     if any(x in loc for x in ("worldwide", "global remote", "anywhere in the world", "work from anywhere", "anywhere")):
         return "india", "Worldwide wording from source; confirm employer contract country list"
     if "india" in loc:
         return "india", "India named in candidate location"
-    if re.search(r"\\b(us|usa|united states) only\\b", loc):
-        return "not_india", "Listing is restricted to the United States; this is not India-remote eligibility"
+    if re.search(r"\b(us|usa|united states) only\b", loc):
+        return "not_india", "Explicitly restricted to the United States; not remote-from-India eligible"
+    if any(country in loc for country in TARGET_COUNTRIES):
+        return "verify", "Target-country location; relocation may be relevant but work authorisation/sponsorship must be checked"
     if any(x in loc for x in ("apac", "asia pacific", "asia")):
         return "verify", "Regional wording; India not explicitly confirmed"
-    return "verify", "Remote listing, but India eligibility not established"
+    return "not_india", "Location is restricted outside India; sponsorship or relocation is not confirmed"
 
 def score(title, description):
     text = (title + " " + description).lower()
@@ -82,7 +107,7 @@ def score(title, description):
     elif kind == "bi":
         points += 20
     elif kind == "ops":
-        points += 14
+        points += 16
     if any(x in text for x in ("requirements", "stakeholder", "user stories", "uat", "process analysis")):
         points += 12
     if any(x in text for x in ("sql", "power bi", "tableau", "excel", "kpi", "reporting")):
@@ -109,72 +134,27 @@ def add(job):
     points, kind = score(title, description)
     if kind == "other":
         return
+
+    sponsor = bool(job.get("sponsor")) or sponsorship_signal(description)
+    track = job.get("track") or "verify"
+    eligibility = job.get("eligibility") or ""
+    if sponsor and track not in ("india",):
+        track = "visa"
+        eligibility = (eligibility + "; " if eligibility else "") + "Listing text contains a sponsorship/relocation signal; verify role-specific eligibility and visa terms"
     job.update({
         "title": title,
         "description": description[:10000],
         "type": kind,
         "score": points,
         "date": published.date().isoformat(),
+        "sponsor": sponsor,
+        "track": track,
+        "eligibility": eligibility,
     })
     jobs.append(job)
 
-# Remotive: remote listing feed. A "remote" label alone does not confirm India eligibility.
-try:
-    data = fetch("https://remotive.com/api/remote-jobs?limit=500")
-    for item in data.get("jobs", []):
-        location = item.get("candidate_required_location") or "Location not specified"
-        track, eligibility = location_track(location)
-        add({
-            "id": "remotive-" + str(item.get("id")),
-            "company": item.get("company_name", ""),
-            "title": item.get("title", ""),
-            "location": location,
-            "salary": item.get("salary") or "Not disclosed",
-            "url": item.get("url", ""),
-            "source": "Remotive",
-            "description": item.get("description", ""),
-            "tags": item.get("category", ""),
-            "track": track,
-            "eligibility": eligibility,
-            "sponsor": False,
-            "date": item.get("publication_date"),
-        })
-    source_status["Remotive"] = "ok"
-except Exception as exc:
-    source_status["Remotive"] = "error: " + str(exc)[:160]
-
-# Remote OK: accept only India/worldwide wording as India-eligible.
-try:
-    data = fetch("https://remoteok.com/api")
-    for item in data:
-        if not isinstance(item, dict) or not item.get("id") or not item.get("position"):
-            continue
-        location = item.get("location") or "Remote location not specified"
-        track, eligibility = location_track(location)
-        salary_values = [str(v) for v in (item.get("salary_min"), item.get("salary_max")) if v]
-        salary = (" - ".join(salary_values) + " " + (item.get("salary_currency") or "USD")) if salary_values else "Not disclosed"
-        add({
-            "id": "remoteok-" + str(item.get("id")),
-            "company": item.get("company", ""),
-            "title": item.get("position", ""),
-            "location": location,
-            "salary": salary,
-            "url": item.get("url") or item.get("apply_url", ""),
-            "source": "Remote OK",
-            "description": item.get("description", ""),
-            "tags": ", ".join(item.get("tags", [])),
-            "track": track,
-            "eligibility": eligibility,
-            "sponsor": False,
-            "date": item.get("date"),
-        })
-    source_status["Remote OK"] = "ok"
-except Exception as exc:
-    source_status["Remote OK"] = "error: " + str(exc)[:160]
-
-
-# Himalayas: use the published search API for India/worldwide-friendly roles.
-# The API requires source attribution and its applicationLink must be used unchanged.
+# Himalayas: country=IN returns roles available in India plus worldwide roles.
+# Check both country restrictions and IST timezone (+5.5 UTC hours).
 try:
     queries = (
         "business analyst",
@@ -185,45 +165,47 @@ try:
     )
     seen_himalayas = set()
     for query in queries:
-        params = urlencode({"q": query, "worldwide": "true", "sort": "recent", "page": 1})
+        params = urlencode({"q": query, "country": "IN", "sort": "recent", "page": 1})
         data = fetch("https://himalayas.app/jobs/api/search?" + params)
         for item in data.get("jobs", []):
             guid = str(item.get("guid") or "")
             if not guid or guid in seen_himalayas:
                 continue
             seen_himalayas.add(guid)
-            restrictions = item.get("locationRestrictions", None)
+            restrictions = item.get("locationRestrictions")
+            timezones = item.get("timezoneRestrictions") or []
+            tz_values = []
+            for value in timezones:
+                try:
+                    tz_values.append(float(value))
+                except (ValueError, TypeError):
+                    pass
             if restrictions is None:
-                location = "Location restrictions not provided"
+                location = "Candidate-country restrictions not provided"
                 track = "verify"
                 eligibility = "Source did not provide candidate-country restrictions; verify India eligibility"
             elif len(restrictions) == 0:
                 location = "Worldwide (no country restriction listed)"
                 track = "india"
-                eligibility = "No candidate-country restriction listed by Himalayas; confirm employer terms"
+                eligibility = "No candidate-country restriction listed by Himalayas"
+            elif any("india" in str(country).lower() for country in restrictions):
+                location = ", ".join(str(x) for x in restrictions)
+                track = "india"
+                eligibility = "India is included in the listed candidate countries"
             else:
                 location = ", ".join(str(x) for x in restrictions)
-                normalized = [str(x).strip().lower() for x in restrictions]
-                if any(x in ("in", "india") or "india" in x for x in normalized):
-                    track = "india"
-                    eligibility = "India is included in the listed candidate countries"
-                else:
-                    track = "verify"
-                    eligibility = "Candidate-country list does not include India; consider only if employer confirms relocation/sponsorship"
-            timezone_restrictions = item.get("timezoneRestrictions") or []
-            if timezone_restrictions:
-                eligibility += "; timezone restriction: " + ", ".join(str(x) for x in timezone_restrictions)
+                track = "verify" if any(c in location.lower() for c in TARGET_COUNTRIES) else "not_india"
+                eligibility = "Candidate-country restrictions do not include India; check only as a target-country relocation lead where sponsorship is offered"
+            if tz_values and 5.5 not in tz_values:
+                track = "not_india"
+                eligibility += "; timezone restrictions exclude India Standard Time (UTC+5:30)"
             expiry = parse_date(item.get("expiryDate"))
             if expiry and expiry < NOW:
                 continue
-            min_salary = item.get("minSalary")
-            max_salary = item.get("maxSalary")
+            min_salary, max_salary = item.get("minSalary"), item.get("maxSalary")
             currency = item.get("currency") or ""
             period = item.get("salaryPeriod") or "annual"
-            if min_salary is not None or max_salary is not None:
-                salary = f"{min_salary if min_salary is not None else '—'}–{max_salary if max_salary is not None else '—'} {currency} / {period}"
-            else:
-                salary = "Not disclosed"
+            salary = f"{min_salary if min_salary is not None else '—'}–{max_salary if max_salary is not None else '—'} {currency} / {period}" if min_salary is not None or max_salary is not None else "Not disclosed"
             add({
                 "id": "himalayas-" + guid,
                 "company": item.get("companyName", ""),
@@ -231,6 +213,7 @@ try:
                 "location": location,
                 "salary": salary,
                 "url": item.get("applicationLink", ""),
+                "source_url": "https://himalayas.app/jobs",
                 "source": "Himalayas",
                 "description": item.get("description") or item.get("excerpt", ""),
                 "tags": ", ".join(item.get("categories") or item.get("parentCategories") or []),
@@ -243,9 +226,9 @@ try:
 except Exception as exc:
     source_status["Himalayas"] = "error: " + str(exc)[:160]
 
-# Jobicy: public remote-jobs API. "Anywhere" is distinguished from regional restrictions.
+# Jobicy: public API lists jobs from the last 7 days; attribution and listing URLs are retained.
 try:
-    data = fetch("https://jobicy.com/api/v2/remote-jobs?count=100&tag=analyst")
+    data = fetch("https://jobicy.com/api/jobs?count=100&tag=analyst")
     for item in data.get("jobs", []):
         location = item.get("jobGeo") or "Location not specified"
         track, eligibility = location_track(location)
@@ -256,11 +239,13 @@ try:
         salary = ("–".join(salary_values) + " " + (item.get("salaryCurrency") or "") + " / " + (item.get("salaryPeriod") or "period not stated")) if salary_values else "Not disclosed"
         add({
             "id": "jobicy-" + str(item.get("id")),
+            "external_id": str(item.get("id")),
             "company": item.get("companyName", ""),
             "title": item.get("jobTitle", ""),
             "location": location,
             "salary": salary,
             "url": item.get("url", ""),
+            "source_url": item.get("url", ""),
             "source": "Jobicy",
             "description": item.get("jobDescription") or item.get("jobExcerpt", ""),
             "tags": ", ".join(item.get("jobIndustry") or []),
@@ -269,17 +254,83 @@ try:
             "sponsor": False,
             "date": item.get("pubDate"),
         })
-    source_status["Jobicy"] = "ok"
+
+    # Batch-check status. The public endpoint allows one request per second per IP.
+    jobicy_ids = [j["external_id"] for j in jobs if j.get("source") == "Jobicy" and j.get("external_id")]
+    if jobicy_ids:
+        time.sleep(1.1)
+        status_data = fetch("https://jobicy.com/api/jobs/status?ids=" + ",".join(jobicy_ids[:100]))
+        statuses = {str(x.get("id")): x.get("status") for x in status_data.get("jobs", [])}
+        jobs[:] = [j for j in jobs if j.get("source") != "Jobicy" or statuses.get(j.get("external_id")) == "active"]
+        source_status["Jobicy"] = "ok; listing status checked"
+    else:
+        source_status["Jobicy"] = "ok; no matching roles in latest 7-day feed"
 except Exception as exc:
     source_status["Jobicy"] = "error: " + str(exc)[:160]
 
-# Arbeitnow's sponsorship flag is a lead only. Match only named destination countries.
+# Remotive: public feed is delayed by 24 hours; link to and credit the Remotive listing.
+try:
+    data = fetch("https://remotive.com/api/remote-jobs?limit=500")
+    for item in data.get("jobs", []):
+        location = item.get("candidate_required_location") or "Location not specified"
+        track, eligibility = location_track(location)
+        add({
+            "id": "remotive-" + str(item.get("id")),
+            "company": item.get("company_name", ""),
+            "title": item.get("title", ""),
+            "location": location,
+            "salary": item.get("salary") or "Not disclosed",
+            "url": item.get("url", ""),
+            "source_url": item.get("url", ""),
+            "source": "Remotive",
+            "description": item.get("description", ""),
+            "tags": item.get("category", ""),
+            "track": track,
+            "eligibility": eligibility,
+            "sponsor": False,
+            "date": item.get("publication_date"),
+        })
+    source_status["Remotive"] = "ok; public feed may be delayed by 24 hours"
+except Exception as exc:
+    source_status["Remotive"] = "error: " + str(exc)[:160]
+
+# Remote OK: public JSON feed; keep its original source URL on each card.
+try:
+    data = fetch("https://remoteok.com/api")
+    for item in data:
+        if not isinstance(item, dict) or not item.get("id") or not item.get("position"):
+            continue
+        location = item.get("location") or "Remote location not specified"
+        track, eligibility = location_track(location)
+        salary_values = [str(v) for v in (item.get("salary_min"), item.get("salary_max")) if v]
+        salary = (" - ".join(salary_values) + " " + (item.get("salary_currency") or "USD")) if salary_values else "Not disclosed"
+        job_url = item.get("url") or item.get("apply_url", "")
+        add({
+            "id": "remoteok-" + str(item.get("id")),
+            "company": item.get("company", ""),
+            "title": item.get("position", ""),
+            "location": location,
+            "salary": salary,
+            "url": job_url,
+            "source_url": job_url,
+            "source": "Remote OK",
+            "description": item.get("description", ""),
+            "tags": ", ".join(item.get("tags", [])),
+            "track": track,
+            "eligibility": eligibility,
+            "sponsor": False,
+            "date": item.get("date"),
+        })
+    source_status["Remote OK"] = "ok"
+except Exception as exc:
+    source_status["Remote OK"] = "error: " + str(exc)[:160]
+
+# Arbeitnow sponsorship filter is a useful lead, not a guarantee of sponsorship.
 try:
     data = fetch("https://www.arbeitnow.com/api/job-board-api?visa_sponsorship=true")
     for item in data.get("data", []):
         location = item.get("location") or ""
-        loc = location.lower()
-        if not any(country in loc for country in TARGET_COUNTRIES):
+        if not any(country in location.lower() for country in TARGET_COUNTRIES):
             continue
         published = parse_date(item.get("created_at"))
         if not published or published < CUTOFF:
@@ -291,11 +342,12 @@ try:
             "location": location,
             "salary": "Not disclosed",
             "url": item.get("url", ""),
+            "source_url": item.get("url", ""),
             "source": "Arbeitnow",
             "description": item.get("description", ""),
             "tags": ", ".join(item.get("tags", [])),
             "track": "visa",
-            "eligibility": "Visa sponsorship flagged by source; confirm role and destination details",
+            "eligibility": "Visa sponsorship flagged by source; confirm role and destination details with the employer",
             "sponsor": True,
             "date": published.isoformat(),
         })
@@ -303,19 +355,24 @@ try:
 except Exception as exc:
     source_status["Arbeitnow"] = "error: " + str(exc)[:160]
 
-# Deduplicate by employer and title; keep the strongest matching record.
+# Deduplicate by employer and title; prefer the record with strongest eligibility evidence.
 unique = {}
+priority = {"india": 4, "visa": 3, "verify": 2, "not_india": 1}
 for job in jobs:
     key = (job.get("company", "").strip().lower(), job.get("title", "").strip().lower())
-    if key not in unique or job["score"] > unique[key]["score"]:
+    old = unique.get(key)
+    if old is None or priority.get(job.get("track"), 0) > priority.get(old.get("track"), 0) or job["score"] > old["score"]:
         unique[key] = job
-jobs = sorted(unique.values(), key=lambda item: (item["score"], item["date"]), reverse=True)
+jobs = sorted(unique.values(), key=lambda item: (
+    priority.get(item.get("track"), 0), item.get("score", 0), item.get("date", "")
+), reverse=True)
+
 payload = {
     "updated_at": NOW.isoformat(),
     "lookback_days": 45,
     "jobs": jobs,
     "sources": source_status,
-    "note": "Remote does not prove India eligibility. Verify employer terms. Listings older than 45 days are excluded. Himalayas and Jobicy listings retain source links/attribution.",
+    "note": "Remote does not prove India eligibility. India/worldwide wording and timezone eligibility are checked where the source provides fields. Sponsorship flags are leads, not guarantees. Listings are subject to each source's freshness window.",
 }
 OUT.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
 print(f"Wrote {len(jobs)} recent relevant jobs to {OUT}")
