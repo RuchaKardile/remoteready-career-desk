@@ -25,6 +25,17 @@ A remote label alone is not treated as proof that an employer accepts applicants
 
 GitHub Actions must be enabled for the repository. The job-feed workflow requests `contents: write` so it can update `jobs.json`.
 
+
+## ATS Resume Studio
+The site includes a browser-based resume workspace. Import a Word `.docx` master CV, review extracted text, choose an India/worldwide-eligible listing or a sponsorship lead, inspect the role-to-CV keyword comparison, and export a simple single-column Word CV.
+
+- CV text and the optional application email are stored in the browser's local storage, not in this repository.
+- The DOCX extraction and generation libraries run in the user's browser.
+- Missing keywords are shown for review; they are not inserted into the CV.
+- The generated file reorders existing skills and experience bullets, but does not invent qualifications or rewrite claims.
+- Confirm the live employer listing, country eligibility and sponsorship before generating or submitting a tailored document.
+- The output is a clean ATS-oriented structure, not a guarantee of passing an employer's screening system.
+
 ## Privacy and limitations
 Profile and application data are stored in browser localStorage. Export a JSON backup when needed. Keyword matching is a transparent heuristic, not an AI hiring prediction. Country eligibility, sponsorship, salary, vacancy status and contract terms must be confirmed on the employer's live listing.
 
