@@ -5,6 +5,7 @@ import re
 import urllib.request
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
+from urllib.parse import urlencode
 from html import unescape
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -25,6 +26,7 @@ DEV_RE = re.compile(
 TARGET_COUNTRIES = (
     "united kingdom", "uk", "netherlands", "ireland",
     "united arab emirates", "uae", "australia", "new zealand",
+    "denmark", "united states", "usa",
 )
 
 def fetch(url):
@@ -61,10 +63,12 @@ def role_type(title):
 
 def location_track(location):
     loc = (location or "").lower()
-    if any(x in loc for x in ("worldwide", "global remote", "anywhere in the world", "work from anywhere")):
-        return "india", "Worldwide location wording; verify contract country list"
+    if any(x in loc for x in ("worldwide", "global remote", "anywhere in the world", "work from anywhere", "anywhere")):
+        return "india", "Worldwide wording from source; confirm employer contract country list"
     if "india" in loc:
         return "india", "India named in candidate location"
+    if re.search(r"\\b(us|usa|united states) only\\b", loc):
+        return "not_india", "Listing is restricted to the United States; this is not India-remote eligibility"
     if any(x in loc for x in ("apac", "asia pacific", "asia")):
         return "verify", "Regional wording; India not explicitly confirmed"
     return "verify", "Remote listing, but India eligibility not established"
@@ -168,6 +172,107 @@ try:
 except Exception as exc:
     source_status["Remote OK"] = "error: " + str(exc)[:160]
 
+
+# Himalayas: use the published search API for India/worldwide-friendly roles.
+# The API requires source attribution and its applicationLink must be used unchanged.
+try:
+    queries = (
+        "business analyst",
+        "business systems analyst",
+        "business intelligence analyst",
+        "data analyst",
+        "operations analyst",
+    )
+    seen_himalayas = set()
+    for query in queries:
+        params = urlencode({"q": query, "worldwide": "true", "sort": "recent", "page": 1})
+        data = fetch("https://himalayas.app/jobs/api/search?" + params)
+        for item in data.get("jobs", []):
+            guid = str(item.get("guid") or "")
+            if not guid or guid in seen_himalayas:
+                continue
+            seen_himalayas.add(guid)
+            restrictions = item.get("locationRestrictions", None)
+            if restrictions is None:
+                location = "Location restrictions not provided"
+                track = "verify"
+                eligibility = "Source did not provide candidate-country restrictions; verify India eligibility"
+            elif len(restrictions) == 0:
+                location = "Worldwide (no country restriction listed)"
+                track = "india"
+                eligibility = "No candidate-country restriction listed by Himalayas; confirm employer terms"
+            else:
+                location = ", ".join(str(x) for x in restrictions)
+                normalized = [str(x).strip().lower() for x in restrictions]
+                if any(x in ("in", "india") or "india" in x for x in normalized):
+                    track = "india"
+                    eligibility = "India is included in the listed candidate countries"
+                else:
+                    track = "verify"
+                    eligibility = "Candidate-country list does not include India; consider only if employer confirms relocation/sponsorship"
+            timezone_restrictions = item.get("timezoneRestrictions") or []
+            if timezone_restrictions:
+                eligibility += "; timezone restriction: " + ", ".join(str(x) for x in timezone_restrictions)
+            expiry = parse_date(item.get("expiryDate"))
+            if expiry and expiry < NOW:
+                continue
+            min_salary = item.get("minSalary")
+            max_salary = item.get("maxSalary")
+            currency = item.get("currency") or ""
+            period = item.get("salaryPeriod") or "annual"
+            if min_salary is not None or max_salary is not None:
+                salary = f"{min_salary if min_salary is not None else '—'}–{max_salary if max_salary is not None else '—'} {currency} / {period}"
+            else:
+                salary = "Not disclosed"
+            add({
+                "id": "himalayas-" + guid,
+                "company": item.get("companyName", ""),
+                "title": item.get("title", ""),
+                "location": location,
+                "salary": salary,
+                "url": item.get("applicationLink", ""),
+                "source": "Himalayas",
+                "description": item.get("description") or item.get("excerpt", ""),
+                "tags": ", ".join(item.get("categories") or item.get("parentCategories") or []),
+                "track": track,
+                "eligibility": eligibility,
+                "sponsor": False,
+                "date": item.get("pubDate"),
+            })
+    source_status["Himalayas"] = "ok"
+except Exception as exc:
+    source_status["Himalayas"] = "error: " + str(exc)[:160]
+
+# Jobicy: public remote-jobs API. "Anywhere" is distinguished from regional restrictions.
+try:
+    data = fetch("https://jobicy.com/api/v2/remote-jobs?count=100&tag=analyst")
+    for item in data.get("jobs", []):
+        location = item.get("jobGeo") or "Location not specified"
+        track, eligibility = location_track(location)
+        if str(location).strip().lower() in ("anywhere", "anywhere in the world"):
+            track = "india"
+            eligibility = "Jobicy lists this role as Anywhere; confirm employer contract country list"
+        salary_values = [str(v) for v in (item.get("salaryMin"), item.get("salaryMax")) if v is not None]
+        salary = ("–".join(salary_values) + " " + (item.get("salaryCurrency") or "") + " / " + (item.get("salaryPeriod") or "period not stated")) if salary_values else "Not disclosed"
+        add({
+            "id": "jobicy-" + str(item.get("id")),
+            "company": item.get("companyName", ""),
+            "title": item.get("jobTitle", ""),
+            "location": location,
+            "salary": salary,
+            "url": item.get("url", ""),
+            "source": "Jobicy",
+            "description": item.get("jobDescription") or item.get("jobExcerpt", ""),
+            "tags": ", ".join(item.get("jobIndustry") or []),
+            "track": track,
+            "eligibility": eligibility,
+            "sponsor": False,
+            "date": item.get("pubDate"),
+        })
+    source_status["Jobicy"] = "ok"
+except Exception as exc:
+    source_status["Jobicy"] = "error: " + str(exc)[:160]
+
 # Arbeitnow's sponsorship flag is a lead only. Match only named destination countries.
 try:
     data = fetch("https://www.arbeitnow.com/api/job-board-api?visa_sponsorship=true")
@@ -210,7 +315,7 @@ payload = {
     "lookback_days": 45,
     "jobs": jobs,
     "sources": source_status,
-    "note": "Remote does not prove India eligibility. Verify employer terms. Listings older than 45 days are excluded.",
+    "note": "Remote does not prove India eligibility. Verify employer terms. Listings older than 45 days are excluded. Himalayas and Jobicy listings retain source links/attribution.",
 }
 OUT.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
 print(f"Wrote {len(jobs)} recent relevant jobs to {OUT}")
