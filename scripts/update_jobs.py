@@ -92,8 +92,13 @@ def location_track(location):
         return "india", "India named in candidate location"
     if re.search(r"\b(us|usa|united states) only\b", loc):
         return "not_india", "Explicitly restricted to the United States; not remote-from-India eligible"
-    if any(country in loc for country in TARGET_COUNTRIES):
-        return "verify", "Target-country location; relocation may be relevant but work authorisation/sponsorship must be checked"
+    target_pattern = re.compile(
+        r"\b(?:united kingdom|uk|netherlands|ireland|united arab emirates|uae|"
+        r"australia|new zealand|denmark|united states|usa)\b",
+        re.I,
+    )
+    if target_pattern.search(loc):
+        return "relocation", "Target-country location; not India-remote eligible unless the employer confirms it. Visa sponsorship/relocation support is not yet verified"
     if any(x in loc for x in ("apac", "asia pacific", "asia")):
         return "verify", "Regional wording; India not explicitly confirmed"
     return "not_india", "Location is restricted outside India; sponsorship or relocation is not confirmed"
@@ -129,7 +134,11 @@ def add(job):
     if not title or not ROLE_RE.search(title) or DEV_RE.search(title):
         return
     published = parse_date(job.get("date"))
-    if not published or published < CUTOFF or published > NOW + timedelta(days=1):
+    valid_until = parse_date(job.get("valid_until"))
+    still_listed = bool(valid_until and valid_until >= NOW)
+    if not published or published > NOW + timedelta(days=1):
+        return
+    if published < CUTOFF and not still_listed:
         return
     points, kind = score(title, description)
     if kind == "other":
@@ -158,7 +167,9 @@ def add(job):
 try:
     queries = (
         "business analyst",
+        "IT business analyst",
         "business systems analyst",
+        "business analyst customer platform",
         "business intelligence analyst",
         "data analyst",
         "operations analyst",
@@ -194,8 +205,13 @@ try:
                 eligibility = "India is included in the listed candidate countries"
             else:
                 location = ", ".join(str(x) for x in restrictions)
-                track = "verify" if any(c in location.lower() for c in TARGET_COUNTRIES) else "not_india"
-                eligibility = "Candidate-country restrictions do not include India; check only as a target-country relocation lead where sponsorship is offered"
+                target_pattern = re.compile(
+                    r"\b(?:united kingdom|uk|netherlands|ireland|united arab emirates|uae|"
+                    r"australia|new zealand|denmark|united states|usa)\b",
+                    re.I,
+                )
+                track = "relocation" if target_pattern.search(location) else "not_india"
+                eligibility = "Candidate-country restrictions do not include India; consider only as a relocation lead if role-specific sponsorship or work authorisation is confirmed"
             if tz_values and 5.5 not in tz_values:
                 track = "not_india"
                 eligibility += "; timezone restrictions exclude India Standard Time (UTC+5:30)"
@@ -221,6 +237,7 @@ try:
                 "eligibility": eligibility,
                 "sponsor": False,
                 "date": item.get("pubDate"),
+                "valid_until": item.get("expiryDate"),
             })
     source_status["Himalayas"] = "ok"
 except Exception as exc:
@@ -357,7 +374,7 @@ except Exception as exc:
 
 # Deduplicate by employer and title; prefer the record with strongest eligibility evidence.
 unique = {}
-priority = {"india": 4, "visa": 3, "verify": 2, "not_india": 1}
+priority = {"india": 5, "visa": 4, "relocation": 3, "verify": 2, "not_india": 1}
 for job in jobs:
     key = (job.get("company", "").strip().lower(), job.get("title", "").strip().lower())
     old = unique.get(key)
@@ -372,7 +389,7 @@ payload = {
     "lookback_days": 45,
     "jobs": jobs,
     "sources": source_status,
-    "note": "Remote does not prove India eligibility. India/worldwide wording and timezone eligibility are checked where the source provides fields. Sponsorship flags are leads, not guarantees. Listings are subject to each source's freshness window.",
+    "note": "Remote does not prove India eligibility. India/worldwide wording and timezone eligibility are checked where the source provides fields. Target-country listings are potential relocation leads, not proof of sponsorship. Sponsorship flags are leads, not guarantees. Live listing status and employer terms must be verified before applying.",
 }
 OUT.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
 print(f"Wrote {len(jobs)} recent relevant jobs to {OUT}")
