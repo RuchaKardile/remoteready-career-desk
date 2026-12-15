@@ -274,7 +274,8 @@ async function buildATSResumeBlob(job){
 }
 function roleFileName(job,batch=false){
  const employer=(job.company||"Company").replace(/[^a-z0-9]+/gi,"_").replace(/^_|_$/g,"");
- return batch?"Rucha_Kardile_CV_"+employer+".docx":"Rucha_Kardile_Business_Analyst_CV.docx";
+ const role=(job.title||"Business_Analyst").replace(/\b(senior|sr|principal|lead|junior|ii|iii|iv)\b/gi,"").replace(/[^a-z0-9]+/gi,"_").replace(/^_|_$/g,"");
+ return batch?"Rucha_Kardile_"+employer+(role?"_"+role:"")+"_CV.docx":"Rucha_Kardile_Business_Analyst_CV.docx";
 }
 function selectedBatchJobs(){
  const ids=new Set(Array.from(document.querySelectorAll("[data-batch-role]:checked")).map(x=>x.dataset.batchRole));
