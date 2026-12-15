@@ -176,7 +176,7 @@ async function generateBatchATSResumes(){
  $("downloadBatchResumes").disabled=true;
  $("batchResumeStatus").textContent="Loading ZIP tool…";
  try{
-  const Zip=await loadExternalScript("https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js","JSZip");
+  const Zip=await loadExternalScript("https://cdn.jsdelivr.net/npm/jszip@3.10.2/dist/jszip.min.js","JSZip");
   const archive=new Zip();
   for(let i=0;i<jobs.length;i++){
    const job=jobs[i];
