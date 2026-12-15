@@ -171,7 +171,7 @@ async function buildATSResumeBlob(job){
    alignment:opts.alignment,
    bullet:opts.bullet?{level:0}:undefined,
    indent:opts.bullet?{left:330,hanging:165}:opts.indent,
-   spacing:{before:opts.before||0,after:opts.after===undefined?34:opts.after,line:235,lineRule:d.LineRuleType.AUTO},
+   spacing:{before:opts.before||0,after:opts.after===undefined?40:opts.after,line:250,lineRule:d.LineRuleType.AUTO},
    keepNext:!!opts.keepNext,
    keepLines:opts.keepLines!==false,
    widowControl:true,
@@ -180,11 +180,11 @@ async function buildATSResumeBlob(job){
  };
  const addText=(text,opts={})=>addRich([makeRun(text,opts)],opts);
  const addHeading=(title)=>{
-  addRich([makeRun(title.toUpperCase(),{size:21,bold:true,color:"176B4B"})],{heading:d.HeadingLevel.HEADING_2,before:105,after:44,keepNext:true,border:true});
+  addRich([makeRun(title.toUpperCase(),{size:23,bold:true,color:"176B4B"})],{heading:d.HeadingLevel.HEADING_2,before:170,after:80,keepNext:true,border:true});
  };
  const addBullet=(text)=>{
   const clean=String(text||"").replace(/^[•●▪·\-]\s*/,"").trim();
-  if(clean)addRich([makeRun(clean,{size:19})],{bullet:true,after:31,keepLines:true});
+  if(clean)addRich([makeRun(clean,{size:20})],{bullet:true,after:42,keepLines:true});
  };
  const datePattern=/((?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s*)?['’]?\d{2,4}\s*[-–]\s*(?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s*)?(?:['’]?\d{2,4}|present|current))\s*$/i;
  const isExperienceHeading=(line)=>{
@@ -197,7 +197,7 @@ async function buildATSResumeBlob(job){
   const title=(match?raw.slice(0,match.index):raw).replace(/[\t\s|]+$/g,"").replace(/\t+/g," | ").trim();
   const runs=[makeRun(title,{size:20,bold:true,color:"17251E"})];
   if(date)runs.push(makeRun("\t"),makeRun(date,{size:19,bold:true,color:"536159"}));
-  addRich(runs,{before:55,after:24,keepNext:true,tabStops:date?[{type:d.TabStopType.RIGHT,position:d.TabStopPosition.MAX}]:undefined});
+  addRich(runs,{before:84,after:36,keepNext:true,tabStops:date?[{type:d.TabStopType.RIGHT,position:d.TabStopPosition.MAX}]:undefined});
  };
  const hyperlink=(label,url,size=17)=>new d.ExternalHyperlink({
   children:[makeRun(label,{size,color:"176B9B",style:"Hyperlink"})],
@@ -212,14 +212,14 @@ async function buildATSResumeBlob(job){
   }
   const tokens=value.split(/\s*\|\s*/).map(x=>x.trim()).filter(Boolean),runs=[];
   tokens.forEach((token,i)=>{
-   if(i)runs.push(makeRun("  |  ",{size:16,color:"66736B"}));
+   if(i)runs.push(makeRun("  |  ",{size:17,color:"66736B"}));
    if(/^linkedin$/i.test(token))runs.push(hyperlink("LinkedIn","https://www.linkedin.com/in/ruchakardile/"));
    else if(/^github$/i.test(token))runs.push(hyperlink("GitHub","https://github.com/RuchaKardile"));
    else if(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(token))runs.push(hyperlink(token,"mailto:"+token));
    else if(/^\+?[\d\s()-]{8,}$/.test(token))runs.push(hyperlink(token,"tel:"+token.replace(/[^\d+]/g,"")));
-   else runs.push(makeRun(token,{size:16,color:"536159"}));
+   else runs.push(makeRun(token,{size:18,color:"536159"}));
   });
-  if(runs.length)addRich(runs,{alignment:d.AlignmentType.CENTER,after:85});
+  if(runs.length)addRich(runs,{alignment:d.AlignmentType.CENTER,after:100});
  };
  const addProject=(raw)=>{
   const clean=raw.replace(/^[•●▪·\-]\s*/,"").trim();
@@ -228,13 +228,13 @@ async function buildATSResumeBlob(job){
   if(colon>0&&colon<180){
    const titleAndTools=clean.slice(0,colon).trim(),description=clean.slice(colon+1).trim();
    const parts=titleAndTools.split("|").map(x=>x.trim()).filter(Boolean),title=parts[0]||titleAndTools;
-   const runs=[makeRun(title,{size:19,bold:true,color:"17251E"})];
-   if(parts.length>1)runs.push(makeRun("  |  "+parts.slice(1).join(", "),{size:17,italic:true,color:"59685F"}));
+   const runs=[makeRun(title,{size:20,bold:true,color:"17251E"})];
+   if(parts.length>1)runs.push(makeRun("  |  "+parts.slice(1).join(", "),{size:18,italic:true,color:"59685F"}));
    if(/sql data warehouse/i.test(title)){
     runs.push(makeRun("  |  ",{size:16,color:"59685F"}));
     runs.push(hyperlink("GitHub project","https://github.com/RuchaKardile/SQL_Data_Warehouse_Project",16));
    }
-   addRich(runs,{before:28,after:16,keepNext:true});
+   addRich(runs,{before:30,after:20,keepNext:true});
    if(description)addBullet(description);
    return;
   }
@@ -245,21 +245,21 @@ async function buildATSResumeBlob(job){
    return;
   }
   const sentence=/[.!?]$/.test(clean)||/^(designed|built|developed|analysed|analyzed|created|extracted|implemented|automated|used|applied|delivered|measured|evaluated|conducted|supported)\b/i.test(clean);
-  if(sentence)addBullet(clean);else addText(clean,{size:19,bold:true,before:28,after:15,keepNext:true});
+  if(sentence)addBullet(clean);else addText(clean,{size:20,bold:true,before:30,after:18,keepNext:true});
  };
  const addEducation=(raw)=>{
   const line=raw.replace(/^[•●▪·\-]\s*/,"").trim();
   if(!line)return;
   const m=line.match(/^(.*?)(?:\s*\|\s*)(\d{4}\s*[-–]\s*\d{4})$/);
   if(m){
-   const runs=[makeRun(m[1],{size:18,color:"24332B"}),makeRun("\t"),makeRun(m[2],{size:18,bold:true,color:"536159"})];
-   addRich(runs,{after:25,tabStops:[{type:d.TabStopType.RIGHT,position:d.TabStopPosition.MAX}]});
-  }else addText(line,{size:18,after:25});
+   const runs=[makeRun(m[1],{size:19,color:"24332B"}),makeRun("\t"),makeRun(m[2],{size:19,bold:true,color:"536159"})];
+   addRich(runs,{after:30,tabStops:[{type:d.TabStopType.RIGHT,position:d.TabStopPosition.MAX}]});
+  }else addText(line,{size:19,after:30});
  };
 
  // Identity/contact header only; the target role is not added to the CV.
- addText(header.name.toUpperCase(),{size:36,bold:true,color:"17251E",alignment:d.AlignmentType.CENTER,after:15});
- if(header.headline)addText(header.headline,{size:22,bold:true,color:"176B4B",alignment:d.AlignmentType.CENTER,after:18});
+ addText(header.name.toUpperCase(),{size:37,bold:true,color:"17251E",alignment:d.AlignmentType.CENTER,after:22});
+ if(header.headline)addText(header.headline,{size:22,bold:true,color:"176B4B",alignment:d.AlignmentType.CENTER,after:32});
  addContact(header.contact,$("resumeEmail").value.trim());
 
  for(const section of parsed.sections){
@@ -268,14 +268,14 @@ async function buildATSResumeBlob(job){
   addHeading(section.title);
   if(section.title==="PROFILE SUMMARY"){
    const summary=rankSummaryLines(lines,jobText).join(" ");
-   if(summary)addText(summary,{size:19,after:45});
+   if(summary)addText(summary,{size:20,after:64});
    continue;
   }
   if(section.title==="CORE SKILLS"){
    for(const raw of lines){
     const line=rankSkillLine(raw.replace(/^[•●▪·\-]\s*/,""),analysis.matched),colon=line.indexOf(":");
-    if(colon>0)addRich([makeRun(line.slice(0,colon+1)+" ",{size:18,bold:true,color:"24332B"}),makeRun(line.slice(colon+1).trim(),{size:18})],{after:30});
-    else addText(line,{size:18,after:30});
+    if(colon>0)addRich([makeRun(line.slice(0,colon+1)+" ",{size:20,bold:true,color:"24332B"}),makeRun(line.slice(colon+1).trim(),{size:20})],{after:35});
+    else addText(line,{size:20,after:35});
    }
    continue;
   }
@@ -299,7 +299,7 @@ async function buildATSResumeBlob(job){
    for(const line of lines)addBullet(line);
    continue;
   }
-  for(const line of lines)addText(line,{size:18,after:30});
+  for(const line of lines)addText(line,{size:19,after:36});
  }
  const doc=new d.Document({
   creator:"Rucha Kardile",
