@@ -161,7 +161,7 @@ async function buildATSResumeBlob(job){
  if(!parsed.header.length&&!parsed.sections.length)throw new Error("The CV text could not be separated into standard sections. Please review the extracted text.");
  const d=await loadExternalScript("https://cdn.jsdelivr.net/npm/docx@9.16.2/dist/index.iife.js","docx");
  const children=[];
- const makeRun=(text,opts={})=>new d.TextRun({text:String(text),font:"Calibri",size:opts.size||19,bold:!!opts.bold,italic:!!opts.italic,color:opts.color||"24332B"});
+ const makeRun=(text,opts={})=>new d.TextRun({text:String(text),font:"Calibri",size:opts.size||20,bold:!!opts.bold,italic:!!opts.italic,color:opts.color||"24332B",style:opts.style});
  const addRich=(runs,opts={})=>{
   children.push(new d.Paragraph({
    children:runs,
@@ -169,8 +169,8 @@ async function buildATSResumeBlob(job){
    tabStops:opts.tabStops,
    alignment:opts.alignment,
    bullet:opts.bullet?{level:0}:undefined,
-   indent:opts.bullet?{left:360,hanging:180}:opts.indent,
-   spacing:{before:opts.before||0,after:opts.after===undefined?50:opts.after,line:240,lineRule:d.LineRuleType.AUTO},
+   indent:opts.bullet?{left:340,hanging:170}:opts.indent,
+   spacing:{before:opts.before||0,after:opts.after===undefined?62:opts.after,line:250,lineRule:d.LineRuleType.AUTO},
    keepNext:!!opts.keepNext,
    keepLines:opts.keepLines!==false,
    widowControl:true,
@@ -179,41 +179,90 @@ async function buildATSResumeBlob(job){
  };
  const addText=(text,opts={})=>addRich([makeRun(text,opts)],opts);
  const addHeading=(title)=>{
-  addRich([makeRun(title.toUpperCase(),{size:21,bold:true,color:"176B4B"})],{heading:d.HeadingLevel.HEADING_2,before:115,after:55,keepNext:true,border:true});
+  addRich([makeRun(title.toUpperCase(),{size:23,bold:true,color:"176B4B"})],{heading:d.HeadingLevel.HEADING_2,before:145,after:70,keepNext:true,border:true});
  };
- const addBullet=(text,opts={})=>{
+ const addBullet=(text)=>{
   const clean=String(text||"").replace(/^[•●▪·\-]\s*/,"").trim();
-  if(clean)addRich([makeRun(clean,{size:19})],{bullet:true,after:50,keepLines:true});
+  if(clean)addRich([makeRun(clean,{size:20})],{bullet:true,after:62,keepLines:true});
  };
+ const datePattern=/((?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s*)?['’]?\d{2,4}\s*[-–]\s*(?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s*)?(?:['’]?\d{2,4}|present|current))\s*$/i;
  const isExperienceHeading=(line)=>{
-  const clean=(line||"").trim();
-  const datePattern=/((?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s*)?['’]?\d{2,4}\s*[-–]\s*(?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s*)?(?:['’]?\d{2,4}|present|current))\s*$/i;
-  const dateMatch=clean.match(datePattern);
-  const title=clean.slice(0,dateMatch?dateMatch.index:clean.length).trim();
-  return !!dateMatch && title.length>3 && title.length<180 &&
+  const clean=(line||"").trim(),match=clean.match(datePattern);
+  const title=clean.slice(0,match?match.index:clean.length).trim();
+  return !!match && title.length>3 && title.length<180 &&
    /(consultant|analyst|engineer|manager|specialist|associate|executive|researcher|intern)/i.test(title);
  };
  const addExperienceHeading=(line)=>{
-  const raw=(line||"").trim();
-  const datePattern=/((?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s*)?['’]?\d{2,4}\s*[-–]\s*(?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s*)?(?:['’]?\d{2,4}|present|current))\s*$/i;
-  const match=raw.match(datePattern);
+  const raw=(line||"").trim(),match=raw.match(datePattern);
   const date=match?match[1].trim():"";
   const title=(match?raw.slice(0,match.index):raw).replace(/[\t\s|]+$/g,"").replace(/\t+/g," | ").trim();
-  const runs=[makeRun(title,{size:19,bold:true,color:"17251E"})];
-  if(date)runs.push(makeRun("\t"),makeRun(date,{size:18,bold:true,color:"536159"}));
-  addRich(runs,{before:75,after:35,keepNext:true,tabStops:date?[{type:d.TabStopType.RIGHT,position:d.TabStopPosition.MAX}]:undefined});
+  const runs=[makeRun(title,{size:21,bold:true,color:"17251E"})];
+  if(date)runs.push(makeRun("\t"),makeRun(date,{size:20,bold:true,color:"536159"}));
+  addRich(runs,{before:95,after:48,keepNext:true,tabStops:date?[{type:d.TabStopType.RIGHT,position:d.TabStopPosition.MAX}]:undefined});
+ };
+ const addContact=(contact,email)=>{
+  let value=contact||"";
+  if(email){
+   const emailRegex=/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i;
+   if(emailRegex.test(value))value=value.replace(emailRegex,email);
+   else value=[value,email].filter(Boolean).join(" | ");
+  }
+  const tokens=value.split(/\s*\|\s*/).map(x=>x.trim()).filter(Boolean),runs=[];
+  tokens.forEach((token,i)=>{
+   if(i)runs.push(makeRun("  |  ",{size:17,color:"66736B"}));
+   let link=null,label=token;
+   if(/^linkedin$/i.test(token)){link="https://www.linkedin.com/in/ruchakardile/";label="LinkedIn"}
+   else if(/^github$/i.test(token)){link="https://github.com/RuchaKardile";label="GitHub"}
+   else if(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(token)){link="mailto:"+token}
+   if(link&&d.ExternalHyperlink){
+    runs.push(new d.ExternalHyperlink({children:[makeRun(label,{size:17,color:"176B9B",style:"Hyperlink"})],link}));
+   }else{
+    runs.push(makeRun(label,{size:17,color:"536159"}));
+   }
+  });
+  if(runs.length)addRich(runs,{alignment:d.AlignmentType.CENTER,after:135});
+ };
+ const addProject=(raw)=>{
+  const clean=raw.replace(/^[•●▪·\-]\s*/,"").trim();
+  if(!clean)return;
+  const colon=clean.indexOf(":");
+  if(colon>0&&colon<180){
+   const titleAndTools=clean.slice(0,colon).trim(),description=clean.slice(colon+1).trim();
+   const parts=titleAndTools.split("|").map(x=>x.trim()).filter(Boolean);
+   const title=parts[0]||titleAndTools;
+   const runs=[makeRun(title,{size:20,bold:true,color:"17251E"})];
+   if(parts.length>1)runs.push(makeRun("  |  "+parts.slice(1).join(", "),{size:18,italic:true,color:"59685F"}));
+   if(/sql data warehouse/i.test(title)&&d.ExternalHyperlink){
+    runs.push(makeRun("  |  ",{size:17,color:"59685F"}));
+    runs.push(new d.ExternalHyperlink({children:[makeRun("GitHub project",{size:17,color:"176B9B",style:"Hyperlink"})],link:"https://github.com/RuchaKardile/SQL_Data_Warehouse_Project"}));
+   }
+   addRich(runs,{before:45,after:24,keepNext:true});
+   if(description)addBullet(description);
+   return;
+  }
+  if(/^github\s*:/i.test(clean)){
+   const url=clean.replace(/^github\s*:\s*/i,"");
+   addRich([makeRun("GitHub: ",{size:17,bold:true,color:"52635A"}),d.ExternalHyperlink?new d.ExternalHyperlink({children:[makeRun(url,{size:17,color:"176B9B",style:"Hyperlink"})],link:url}):makeRun(url,{size:17,color:"176B9B"})],{indent:{left:200},after:35});
+   return;
+  }
+  const sentence=/[.!?]$/.test(clean)||/^(designed|built|developed|analysed|analyzed|created|extracted|implemented|automated|used|applied|delivered|measured|evaluated|conducted|supported)\b/i.test(clean);
+  if(sentence)addBullet(clean);
+  else addText(clean,{size:20,bold:true,before:35,after:18,keepNext:true});
+ };
+ const addEducation=(raw)=>{
+  const line=raw.replace(/^[•●▪·\-]\s*/,"").trim();
+  if(!line)return;
+  const m=line.match(/^(.*?)(?:\s*\|\s*)(\d{4}\s*[-–]\s*\d{4})$/);
+  if(m){
+   const runs=[makeRun(m[1],{size:19,color:"24332B"}),makeRun("\t"),makeRun(m[2],{size:19,bold:true,color:"536159"})];
+   addRich(runs,{after:38,tabStops:[{type:d.TabStopType.RIGHT,position:d.TabStopPosition.MAX}]});
+  }else addText(line,{size:19,after:38});
  };
 
- // Name, original professional headline and contact information only.
- addText(header.name.toUpperCase(),{size:32,bold:true,color:"17251E",alignment:d.AlignmentType.CENTER,after:18});
- if(header.headline)addText(header.headline,{size:20,bold:true,color:"176B4B",alignment:d.AlignmentType.CENTER,after:24});
- let contact=header.contact,email=$("resumeEmail").value.trim();
- if(email){
-  const emailRegex=/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i;
-  if(emailRegex.test(contact))contact=contact.replace(emailRegex,email);
-  else contact=[contact,email].filter(Boolean).join(" | ");
- }
- if(contact)addText(contact,{size:16,color:"536159",alignment:d.AlignmentType.CENTER,after:110});
+ // Header: identity and contact details only. No generated target-role banner.
+ addText(header.name.toUpperCase(),{size:36,bold:true,color:"17251E",alignment:d.AlignmentType.CENTER,after:22});
+ if(header.headline)addText(header.headline,{size:22,bold:true,color:"176B4B",alignment:d.AlignmentType.CENTER,after:28});
+ addContact(header.contact,$("resumeEmail").value.trim());
 
  for(const section of parsed.sections){
   const lines=section.lines.map(x=>x.trim()).filter(Boolean);
@@ -221,25 +270,22 @@ async function buildATSResumeBlob(job){
   addHeading(section.title);
   if(section.title==="PROFILE SUMMARY"){
    const summary=rankSummaryLines(lines,jobText).join(" ");
-   if(summary)addText(summary,{size:19,after:45});
+   if(summary)addText(summary,{size:20,after:70});
    continue;
   }
   if(section.title==="CORE SKILLS"){
    for(const raw of lines){
-    const line=rankSkillLine(raw.replace(/^[•●▪·\-]\s*/,""),analysis.matched);
-    const colon=line.indexOf(":");
-    if(colon>0)addRich([makeRun(line.slice(0,colon+1)+" ",{size:18,bold:true,color:"24332B"}),makeRun(line.slice(colon+1).trim(),{size:18})],{after:42});
-    else addText(line,{size:18,after:42});
+    const line=rankSkillLine(raw.replace(/^[•●▪·\-]\s*/,""),analysis.matched),colon=line.indexOf(":");
+    if(colon>0)addRich([makeRun(line.slice(0,colon+1)+" ",{size:19,bold:true,color:"24332B"}),makeRun(line.slice(colon+1).trim(),{size:19})],{after:55});
+    else addText(line,{size:19,after:55});
    }
    continue;
   }
   if(section.title==="PROFESSIONAL EXPERIENCE"){
-   let hasRole=false;
    for(const raw of lines){
     const line=raw.replace(/^[•●▪·\-]\s*/,"").trim();
     if(!line)continue;
-    if(isExperienceHeading(line)){addExperienceHeading(line);hasRole=true;}
-    else if(hasRole)addBullet(line);
+    if(isExperienceHeading(line))addExperienceHeading(line);
     else addBullet(line);
    }
    continue;
@@ -249,24 +295,24 @@ async function buildATSResumeBlob(job){
    continue;
   }
   if(section.title==="EDUCATION"){
-   for(const raw of lines){
-    const line=raw.replace(/^[•●▪·\-]\s*/,"").trim();
-    if(line)addText(line,{size:18,after:38});
-   }
+   for(const raw of lines)addEducation(raw);
    continue;
   }
   if(section.title==="ACHIEVEMENTS"||section.title==="CERTIFICATIONS"){
    for(const line of lines)addBullet(line);
    continue;
   }
-  for(const line of lines)addText(line,{size:18,after:42});
+  for(const line of lines)addText(line,{size:19,after:55});
  }
  const doc=new d.Document({
   creator:"Rucha Kardile",
   title:"Rucha Kardile - Business Analyst CV",
-  description:"Single-column ATS-oriented CV formatted from the user's supplied master CV.",
+  description:"One-page, single-column ATS-oriented CV formatted from the user's supplied master CV.",
   sections:[{
-   properties:{page:{margin:{top:620,right:760,bottom:620,left:760}}},
+   properties:{page:{
+    size:{width:11906,height:16838},
+    margin:{top:600,right:730,bottom:600,left:730}
+   }},
    children
   }]
  });
@@ -277,6 +323,22 @@ function roleFileName(job,batch=false){
  const role=(job.title||"Business_Analyst").replace(/\b(senior|sr|principal|lead|junior|ii|iii|iv)\b/gi,"").replace(/[^a-z0-9]+/gi,"_").replace(/^_|_$/g,"");
  return batch?"Rucha_Kardile_"+employer+(role?"_"+role:"")+"_CV.docx":"Rucha_Kardile_Business_Analyst_CV.docx";
 }
+async function generateATSResume(){
+ const job=selectedResumeJob(),cv=$("resumeText").value.trim();
+ if(!job)return alert("Select a vacancy first.");
+ if(!cv)return alert("Import your latest BA master CV before generating.");
+ if(!$("resumeConfirm").checked)return alert("Please confirm that you checked the employer's live eligibility, experience requirement and qualifications.");
+ try{saveResumeLocally()}catch(err){return alert(err.message)}
+ const btn=$("downloadResume");
+ if(btn){btn.disabled=true;btn.textContent="Generating Word CV…"}
+ try{
+  const blob=await buildATSResumeBlob(job);
+  downloadBlob(blob,roleFileName(job,false));
+ }finally{
+  if(btn){btn.disabled=false;btn.textContent="Generate ATS Word CV"}
+ }
+}
+
 function selectedBatchJobs(){
  const ids=new Set(Array.from(document.querySelectorAll("[data-batch-role]:checked")).map(x=>x.dataset.batchRole));
  return feed.filter(j=>["india","visa"].includes(classify(j))&&ids.has(resumeJobId(j)));
