@@ -213,7 +213,23 @@ const JD_TERM_ALIASES={
  "PHI":["healthcare"],
  "HL7":["healthcare"],
  "FHIR":["healthcare"],
- "SMART on FHIR":["healthcare"]
+ "SMART on FHIR":["healthcare"],
+ "requirements gathering":["gathered client requirements","gather and analyse client requirements","gather and analyze client requirements","requirements elicitation"],
+ "business requirements":["business needs","client requirements","reporting requirements"],
+ "stakeholder management":["stakeholder coordination","collaborated with stakeholders","collaborate with stakeholders","stakeholder collaboration"],
+ "stakeholder engagement":["stakeholder coordination","collaborated with stakeholders","collaborate with stakeholders"],
+ "process analysis":["operational workflows","workflow analysis","process improvement"],
+ "KPI definition":["KPIs","KPI reporting","KPI solutions","KPI analysis"],
+ "baseline measures":["KPI analysis","performance analysis","performance metrics"],
+ "data validation":["structured validation","validation","reconciliation","data accuracy"],
+ "data quality":["data accuracy","data integrity","structured validation"],
+ "data flows":["ETL/Data Integration","APIs/JSON","API","data integration"],
+ "integration requirements":["ETL/Data Integration","APIs/JSON","API"],
+ "solution validation":["validate outputs","validation","UAT","solution validation"],
+ "business insights":["analytical outputs","operational insights","data-driven insights"],
+ "performance metrics":["KPIs","performance analysis","operational performance"],
+ "reporting requirements":["reporting solutions","reporting needs","reporting requirements"],
+ "data analysis":["analyse sales","analyze sales","data analytics","operational data"]
 };
 function normalizeMatchText(value){return String(value||"").toLowerCase().replace(/&/g," and ").replace(/[^a-z0-9+#]+/g," ").replace(/\s+/g," ").trim()}
 function textHasPhrase(haystack,needle){const h=" "+normalizeMatchText(haystack)+" ",n=" "+normalizeMatchText(needle)+" ";return n.trim().length>0&&h.includes(n)}
