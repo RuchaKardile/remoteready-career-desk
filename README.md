@@ -26,6 +26,20 @@ A remote label alone is not treated as proof that an employer accepts applicants
 GitHub Actions must be enabled for the repository. The job-feed workflow requests `contents: write` so it can update `jobs.json`.
 
 
+## Job-description archive in the application tracker
+
+Each tracker entry keeps the original vacancy URL and can also store a manual text snapshot of the full job description. When adding an application, paste the complete posting into **Saved job description / requirements**. For an application already in the tracker, use **Add JD copy** (or **View / edit JD**) in the Saved JD column.
+
+When adding a vacancy from Discover jobs, RemoteReady pre-fills the available feed description and labels it **Feed excerpt**. That is not assumed to be the full employer posting; open the original listing and replace it with the complete JD text.
+
+Saved JD snapshots:
+- Stay in the browser's local tracker data; they are not uploaded to GitHub.
+- Keep the original job URL, capture date and whether the text is a manual full copy or a feed excerpt.
+- Can be edited later or downloaded individually as plain text.
+- Are included in the JSON backup, alongside applications and the locally stored CV profile. Keep backup files private.
+
+A saved text copy is more reliable than a URL alone because employers may close, edit or remove vacancy pages. It is a user-maintained snapshot, not an archived copy automatically fetched from the employer website.
+
 ## ATS Resume Studio
 The site includes a browser-based resume workspace. Import your latest BA Master CV as a Word `.docx`, review extracted text, choose an eligible vacancy, inspect the role-to-CV evidence comparison, and export a single-column Word CV with standard section headings, genuine Word bullets, readable spacing, and right-aligned employment dates.
 
