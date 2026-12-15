@@ -27,12 +27,12 @@ GitHub Actions must be enabled for the repository. The job-feed workflow request
 
 
 ## ATS Resume Studio
-The site includes a browser-based resume workspace. Import a Word `.docx` master CV, review extracted text, choose an India/worldwide-eligible listing or a sponsorship lead, inspect the role-to-CV keyword comparison, and export a simple single-column Word CV.
+The site includes a browser-based resume workspace. Import your latest BA Master CV as a Word `.docx`, review extracted text, choose an eligible vacancy, inspect the role-to-CV evidence comparison, and export a single-column Word CV with standard section headings, genuine Word bullets, readable spacing, and right-aligned employment dates.
 
 - CV text and the optional application email are stored in the browser's local storage, not in this repository.
 - The DOCX extraction and generation libraries run in the user's browser.
 - Missing keywords are shown for review; they are not inserted into the CV.
-- The single-role generator and batch ZIP generator reorder existing summary sentences, skills and experience bullets, but do not invent qualifications or rewrite claims.
+- The single-role generator and batch ZIP generator use the same Word template. They reorder only existing summary sentences, skills and experience bullets, preserve the source section names, and do not invent qualifications or rewrite claims.
 - Batch export includes only India-listed and sponsorship-flagged roles. Relocation and uncertain-country listings require separate review in the single-role studio.
 - Select the live eligibility confirmation before generating a document. A checkbox does not verify eligibility for you.
 - Confirm the live employer listing, country eligibility and sponsorship before generating or submitting a tailored document.
