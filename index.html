@@ -272,10 +272,9 @@ async function buildATSResumeBlob(job){
  });
  return await d.Packer.toBlob(doc);
 }
-function roleFileName(job){
+function roleFileName(job,batch=false){
  const employer=(job.company||"Company").replace(/[^a-z0-9]+/gi,"_").replace(/^_|_$/g,"");
- const role=(job.title||"Business_Analyst").replace(/\b(senior|sr|principal|lead|junior|ii|iii|iv)\b/gi,"").replace(/[^a-z0-9]+/gi,"_").replace(/^_|_$/g,"");
- return "Rucha_Kardile_"+employer+(role?"_"+role:"")+"_CV.docx";
+ return batch?"Rucha_Kardile_CV_"+employer+".docx":"Rucha_Kardile_Business_Analyst_CV.docx";
 }
 function selectedBatchJobs(){
  const ids=new Set(Array.from(document.querySelectorAll("[data-batch-role]:checked")).map(x=>x.dataset.batchRole));
@@ -321,7 +320,7 @@ async function generateBatchATSResumes(){
    const job=jobs[i];
    $("batchResumeStatus").textContent="Generating CV "+(i+1)+" of "+jobs.length+": "+job.company+" · "+job.title;
    const blob=await buildATSResumeBlob(job);
-   archive.file(roleFileName(job),blob);
+   archive.file(roleFileName(job,true),blob);
   }
   $("batchResumeStatus").textContent="Packaging "+jobs.length+" Word CVs…";
   const zipBlob=await archive.generateAsync({type:"blob",compression:"DEFLATE",compressionOptions:{level:6}});
