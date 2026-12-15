@@ -53,7 +53,7 @@ nav{display:flex;gap:7px;flex-wrap:wrap;margin:18px 0}nav button,.btn{background
 <section class="page" id="resume">
 <div class="notice"><b>Private by design:</b> Import your latest BA Master CV as a Word .docx file, not an older auto-generated CV. It is read in your browser and saved only in this browser's local storage. The CV file and application email are never uploaded to GitHub or sent to a resume service. The document-generation library loads from a public CDN, but your CV data stays on this device.</div>
 <div class="panel">
-  <div class="rowhead"><div><h2>1. Add your master CV</h2><div class="muted">Import once, then reuse it for eligible vacancies.</div></div><span class="tag" id="resumeFileStatus">No CV imported</span></div>
+  <div class="rowhead"><div><h2>1. Add your master CV</h2><div class="muted">Import once, then reuse it for eligible vacancies. The generator selects and prioritises content to fit one page instead of blocking longer source files.</div></div><span class="tag" id="resumeFileStatus">No CV imported</span></div>
   <div class="formgrid"><div class="field"><label>Master CV (.docx)</label><input id="resumeFile" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"></div><div class="field"><label>Application email for generated CVs (optional)</label><input id="resumeEmail" type="email" placeholder="Use the email you apply from"></div></div>
   <div class="field"><label>Extracted CV text (editable before generation)</label><textarea id="resumeText" rows="12" placeholder="Import your master CV. Extracted text will appear here. Correct any extraction issues before saving."></textarea></div>
   <div class="actions"><button class="btn primary" id="saveResume">Save CV locally</button><button class="btn" id="clearResume">Remove saved CV</button></div>
@@ -62,6 +62,12 @@ nav{display:flex;gap:7px;flex-wrap:wrap;margin:18px 0}nav button,.btn{background
 <div class="panel">
   <div class="rowhead"><div><h2>2. Select an eligible vacancy</h2><div class="muted">India/worldwide, sponsorship and target-country relocation leads can be selected. You must personally confirm the employer’s live eligibility and any visa sponsorship before generating an application CV.</div></div></div>
   <div class="field"><label>Vacancy</label><select id="resumeJob"><option value="">Loading eligible vacancies…</option></select></div>
+  <div class="field">
+    <label>Full job description for this application</label>
+    <textarea id="resumeJD" rows="9" placeholder="Paste the complete JD here, including responsibilities, required qualifications, preferred skills, tools and experience. If left blank, RemoteReady uses the available feed description, which may be only an excerpt."></textarea>
+    <div class="actions"><button class="btn" id="extractJD">Extract JD keywords</button><span class="muted" id="resumeJDSource">Using available vacancy description.</span></div>
+  </div>
+  <div id="resumeJDAnalysis" class="panel" hidden></div>
   <div id="resumeJobInfo" class="muted">Choose a vacancy to inspect its role requirements.</div>
   <div class="field"><label class="checkboxline"><input id="resumeConfirm" type="checkbox"> I checked the employer's live listing, location eligibility, experience requirement and required qualifications. I meet the stated criteria or understand any gaps.</label></div>
   <div class="actions"><button class="btn" id="analyzeResume">Analyse CV against this role</button><button class="btn primary" id="downloadResume">Generate ATS Word CV</button></div>
@@ -85,7 +91,7 @@ nav{display:flex;gap:7px;flex-wrap:wrap;margin:18px 0}nav button,.btn{background
 <script>
 const $=id=>document.getElementById(id),KEY="remoteready-v1";
 const defaults={headline:"Business Analyst | Business Intelligence",skills:"requirements gathering, stakeholder management, business requirements, process analysis, gap analysis, root cause analysis, BRD, FRD, user stories, acceptance criteria, UAT, Agile, Scrum, SQL, KPI analysis, data validation, reporting automation, Excel, Power BI, Tableau, Azure DevOps, Python",countries:"United Kingdom, Netherlands, Ireland, UAE, Australia, New Zealand",avoid:"Core software engineering, Python-heavy developer roles"};
-let db=JSON.parse(localStorage.getItem(KEY)||"null")||{profile:defaults,jobs:[],apps:[]},feed=[];db.resume=db.resume||{cvText:"",fileName:"",email:"",selectedId:"",batchIds:[]};db.resume.batchIds=db.resume.batchIds||[];let jdEditingIndex=null;
+let db=JSON.parse(localStorage.getItem(KEY)||"null")||{profile:defaults,jobs:[],apps:[]},feed=[];db.resume=db.resume||{cvText:"",fileName:"",email:"",selectedId:"",batchIds:[]};db.resume.batchIds=db.resume.batchIds||[];db.resume.jdOverrides=db.resume.jdOverrides||{};let jdEditingIndex=null;
 function save(){localStorage.setItem(KEY,JSON.stringify(db));stats()}
 function roleType(t){t=(t||"").toLowerCase();if(/business analyst|business systems|requirements analyst|process analyst/.test(t))return"ba";if(/business intelligence|bi analyst|data analyst|reporting analyst/.test(t))return"bi";if(/operations analyst|product analyst|strategy analyst/.test(t))return"ops";return"other"}
 function score(j){let text=((j.title||"")+" "+(j.description||"")+" "+(j.tags||"")).toLowerCase(),profile=(db.profile.skills||defaults.skills).toLowerCase(),words=profile.split(",").map(x=>x.trim()).filter(x=>x.length>2),hits=words.filter(w=>text.includes(w));let s=25+Math.min(36,hits.length*4),type=j.type||roleType(j.title);s+=type==="ba"?24:type==="bi"?17:type==="ops"?12:-8;if(/requirements|stakeholder|user stor|uat|process analysis/.test(text))s+=8;if(/sql|power bi|tableau|excel|kpi|reporting/.test(text))s+=5;if(/software engineer|full.?stack|python developer|devops engineer/.test(j.title||""))s-=30;if(/principal|director|head of|8\+ years|10\+ years/.test(text))s-=20;if(/approximately\s+8\s+years|about\s+8\s+years|8\s+years\s+of\s+(?:progressive\s+)?business analysis experience|eight\s+years|\b7\s*[-–]\s*10\s+years|minimum of 7\s+years|\b8\+\s*years|\b10\+\s*years/.test(text))s-=22;if(/healthcare|clinical operations|clinical informatics|ehr|emr|hipaa|phi|hl7|fhir/.test(text)&&!/(healthcare|clinical|ehr|emr|hipaa|phi|hl7|fhir)/.test(profile))s-=8;if(/salesforce|sfdc/.test(text)&&!profile.includes("salesforce"))s-=14;if(/successfactors/.test(text)&&!profile.includes("successfactors"))s-=18;if(/workday hcm/.test(text)&&!profile.includes("workday"))s-=16;if(/lifeasia|life insurance|insurance platform/.test(text)&&!profile.includes("insurance"))s-=14;if(/cfa|cpa|chartered accountant|private equity|investment banking|fp&a/.test(text)&&!profile.includes("finance"))s-=15;return Math.max(0,Math.min(98,s))}
@@ -102,10 +108,12 @@ const RESUME_SKILLS=["requirements gathering","requirements elicitation","stakeh
 function loadExternalScript(src,globalName){return new Promise((resolve,reject)=>{if(window[globalName])return resolve(window[globalName]);const selector='script[data-remote-ready="'+globalName+'"]';let existing=document.querySelector(selector);if(existing){existing.addEventListener("load",()=>resolve(window[globalName]),{once:true});existing.addEventListener("error",()=>reject(new Error("Could not load "+globalName)),{once:true});return}let script=document.createElement("script");script.src=src;script.async=true;script.dataset.remoteReady=globalName;script.onload=()=>window[globalName]?resolve(window[globalName]):reject(new Error(globalName+" did not initialise"));script.onerror=()=>reject(new Error("Could not load "+globalName+" library"));document.head.appendChild(script)})}
 function resumeJobId(j){return j.id||j.url||j.title}
 function eligibleResumeJobs(){return feed.filter(j=>["india","visa","relocation","verify"].includes(classify(j)))}
-function renderResumeJobs(){const select=$("resumeJob");if(!select)return;const eligible=eligibleResumeJobs(),saved=db.resume.selectedId;select.innerHTML='<option value="">Select an India / sponsorship-eligible vacancy</option>'+eligible.map(j=>'<option value="'+esc(resumeJobId(j))+'">'+esc((j.company||"Company")+" · "+(j.title||"Role")+" · "+(j.location||"Location not specified"))+'</option>').join("");if(saved&&eligible.some(j=>resumeJobId(j)===saved))select.value=saved;else if(eligible.length===1)select.value=resumeJobId(eligible[0]);updateResumeJobInfo()}
+function renderResumeJobs(){const select=$("resumeJob");if(!select)return;const eligible=eligibleResumeJobs(),saved=db.resume.selectedId;select.innerHTML='<option value="">Select an India / sponsorship-eligible vacancy</option>'+eligible.map(j=>'<option value="'+esc(resumeJobId(j))+'">'+esc((j.company||"Company")+" · "+(j.title||"Role")+" · "+(j.location||"Location not specified"))+'</option>').join("");if(saved&&eligible.some(j=>resumeJobId(j)===saved))select.value=saved;else if(eligible.length===1)select.value=resumeJobId(eligible[0]);loadResumeJD();updateResumeJobInfo()}
 function selectedResumeJob(){const id=$("resumeJob")?.value;return eligibleResumeJobs().find(j=>resumeJobId(j)===id)}
-function openResumeForJob(id){db.resume.selectedId=id;save();document.querySelector('[data-page="resume"]').click();$("resumeJob").value=id;updateResumeJobInfo();renderResumeAnalysis()}
-function updateResumeJobInfo(){const j=selectedResumeJob();if(!$("resumeJobInfo"))return;if(!j){$("resumeJobInfo").textContent="Choose an India/worldwide listing, sponsorship lead, target-country relocation lead or a listing needing confirmation. Explicitly non-India roles are excluded. The confirmation checkbox is required before export.";return}const status=classify(j),label=status==="india"?"India / worldwide wording":status==="visa"?"Sponsorship signal, verify":status==="relocation"?"Target-country relocation lead, sponsorship unknown":"Country eligibility needs confirmation",notes=fitCaveats(j);$("resumeJobInfo").innerHTML='<b>'+esc(j.title)+' · '+esc(j.company)+'</b><br>'+esc(j.location||"Location not specified")+'<br><span class="tag '+(status==="india"?"good":"warn")+'">'+label+'</span><br>'+esc(j.eligibility||"Check the employer listing.")+(notes.length?'<div class="resume-warning" style="margin-top:8px"><b>Role-fit checks:</b> '+esc(notes.join(" · "))+'</div>':"")+'<br><a href="'+esc(j.url||"#")+'" target="_blank" rel="noopener">Open employer / vacancy listing ↗</a>'}
+function loadResumeJD(){const job=selectedResumeJob();if(!$("resumeJD"))return;$("resumeJD").value=job?selectedJobDescription(job):"";$("resumeJDSource").textContent=resumeJDSourceLabel(job);renderJDKeywordAnalysis();renderResumeAnalysis()}
+function saveResumeJDOverride(){const job=selectedResumeJob();if(!job)return;db.resume.jdOverrides=db.resume.jdOverrides||{};db.resume.jdOverrides[resumeJobId(job)]=$("resumeJD").value.trim();save();$("resumeJDSource").textContent=$("resumeJD").value.trim()?"Your pasted JD is saved locally for this vacancy.":"Using the available job-feed description.";renderJDKeywordAnalysis();renderResumeAnalysis()}
+function openResumeForJob(id){db.resume.selectedId=id;save();document.querySelector('[data-page="resume"]').click();$("resumeJob").value=id;loadResumeJD();updateResumeJobInfo();renderResumeAnalysis()}
+function updateResumeJobInfo(){const j=selectedResumeJob();if(!$("resumeJobInfo"))return;if(!j){$("resumeJobInfo").textContent="Choose an India/worldwide listing, sponsorship lead, target-country relocation lead or a listing needing confirmation. Explicitly non-India roles are excluded. The confirmation checkbox is required before export.";return}const status=classify(j),label=status==="india"?"India / worldwide wording":status==="visa"?"Sponsorship signal, verify":status==="relocation"?"Target-country relocation lead, sponsorship unknown":"Country eligibility needs confirmation",notes=fitCaveats(j,selectedJobDescription(j));$("resumeJobInfo").innerHTML='<b>'+esc(j.title)+' · '+esc(j.company)+'</b><br>'+esc(j.location||"Location not specified")+'<br><span class="tag '+(status==="india"?"good":"warn")+'">'+label+'</span><br>'+esc(j.eligibility||"Check the employer listing.")+(notes.length?'<div class="resume-warning" style="margin-top:8px"><b>Role-fit checks:</b> '+esc(notes.join(" · "))+'</div>':"")+'<br><a href="'+esc(j.url||"#")+'" target="_blank" rel="noopener">Open employer / vacancy listing ↗</a>'}
 
 function parseCVText(text){
  const headingMap=[
@@ -159,21 +167,253 @@ function rankSummaryLines(lines,jobText){
  });
  return unique;
 }
-function keywordAnalysis(job,cv){const text=((job.title||"")+" "+(job.description||"")+" "+(job.tags||"")).toLowerCase(),base=(cv||"").toLowerCase(),mentioned=RESUME_SKILLS.filter(term=>text.includes(term.toLowerCase())),matched=mentioned.filter(term=>base.includes(term.toLowerCase())),missing=mentioned.filter(term=>!base.includes(term.toLowerCase()));return{mentioned,matched,missing}}
-function renderResumeAnalysis(){const box=$("resumeAnalysis"),job=selectedResumeJob(),cv=$("resumeText").value.trim();if(!job||!cv){box.hidden=true;return}const a=keywordAnalysis(job,cv);box.hidden=false;box.innerHTML='<h3>Role-to-CV evidence check</h3><div class="resume-metric"><div><b>'+a.matched.length+'</b><span class="muted">Job keywords already in your CV</span></div><div><b>'+a.missing.length+'</b><span class="muted">Job keywords not found in your CV</span></div></div><p><b>Matched and safe to prioritise:</b></p><p>'+esc(a.matched.join(" · ")||"No terms from the built-in keyword list matched.")+'</p><div class="resume-warning"><b>Not found in your CV, so not inserted:</b><br>'+esc(a.missing.join(" · ")||"No additional terms from the built-in list were detected.")+'</div><p class="muted">This limited keyword comparison is not a full ATS score. Add a missing skill only when you can support it with real experience.</p>'}
-function rankSkillLine(line,matched){const idx=line.indexOf(":");if(idx<0||!line.includes(","))return line;const label=line.slice(0,idx+1),skills=line.slice(idx+1).split(",").map(x=>x.trim()).filter(Boolean);skills.sort((a,b)=>{const am=matched.findIndex(x=>a.toLowerCase().includes(x.toLowerCase())||x.toLowerCase().includes(a.toLowerCase())),bm=matched.findIndex(x=>b.toLowerCase().includes(x.toLowerCase())||x.toLowerCase().includes(b.toLowerCase()));return(am<0?999:am)-(bm<0?999:bm)});return label+" "+skills.join(", ")}
-function keywordHits(line,jobText){const text=line.toLowerCase();return RESUME_SKILLS.reduce((n,term)=>n+(jobText.includes(term.toLowerCase())&&text.includes(term.toLowerCase())?1:0),0)}
-function rankBulletGroups(lines,jobText){const out=[],bullets=[];const flush=()=>{bullets.sort((a,b)=>keywordHits(b,jobText)-keywordHits(a,jobText));out.push(...bullets.splice(0))};for(const line of lines){if(/^[•●▪·\-]\s*/.test(line))bullets.push(line);else{flush();out.push(line)}}flush();return out}
-function rankSummaryLines(lines,jobText){const text=lines.join(" ").replace(/\\s+/g," ").trim();const sentences=(text.match(/[^.!?]+[.!?]?/g)||[text]).map(x=>x.trim()).filter(Boolean);sentences.sort((a,b)=>keywordHits(b,jobText)-keywordHits(a,jobText));return sentences}
+const JD_KEYWORD_BANK=[
+ ["Business analysis","business analysis"],["Business analysis","business analyst"],["Business analysis","business requirements"],["Business analysis","functional requirements"],["Business analysis","functional specifications"],["Business analysis","requirements gathering"],["Business analysis","requirements elicitation"],["Business analysis","requirements discovery"],["Business analysis","stakeholder management"],["Business analysis","stakeholder engagement"],["Business analysis","stakeholder interviews"],["Business analysis","discovery workshops"],["Business analysis","consensus building"],["Business analysis","business rules"],["Business analysis","user stories"],["Business analysis","acceptance criteria"],["Business analysis","BRD"],["Business analysis","FRD"],["Business analysis","requirements traceability"],["Business analysis","scope management"],["Business analysis","change impacts"],["Business analysis","dependencies"],["Business analysis","assumptions"],["Business analysis","open questions"],
+ ["Process improvement","process analysis"],["Process improvement","process mapping"],["Process improvement","current-state"],["Process improvement","future-state"],["Process improvement","AS-IS"],["Process improvement","TO-BE"],["Process improvement","gap analysis"],["Process improvement","impact analysis"],["Process improvement","root cause analysis"],["Process improvement","workflow analysis"],["Process improvement","process improvement"],["Process improvement","operational efficiency"],["Process improvement","operational capacity"],["Process improvement","service demand"],["Process improvement","continuous improvement"],["Process improvement","business value"],["Process improvement","tradeoffs"],
+ ["Agile delivery & testing","Agile"],["Agile delivery & testing","Scrum"],["Agile delivery & testing","backlog refinement"],["Agile delivery & testing","sprint planning"],["Agile delivery & testing","SDLC"],["Agile delivery & testing","epics"],["Agile delivery & testing","UAT"],["Agile delivery & testing","user acceptance testing"],["Agile delivery & testing","test scenarios"],["Agile delivery & testing","UAT test cases"],["Agile delivery & testing","defect clarification"],["Agile delivery & testing","solution validation"],["Agile delivery & testing","release readiness"],["Agile delivery & testing","post-launch validation"],["Agile delivery & testing","requirements prioritisation"],["Agile delivery & testing","requirements prioritization"],
+ ["Data & reporting","SQL"],["Data & reporting","SQL Server"],["Data & reporting","Excel"],["Data & reporting","advanced Excel"],["Data & reporting","Power BI"],["Data & reporting","Tableau"],["Data & reporting","KPI"],["Data & reporting","KPIs"],["Data & reporting","KPI definition"],["Data & reporting","baseline measures"],["Data & reporting","dashboard"],["Data & reporting","reporting requirements"],["Data & reporting","operational reporting"],["Data & reporting","data analysis"],["Data & reporting","data validation"],["Data & reporting","data quality"],["Data & reporting","data reconciliation"],["Data & reporting","data integrity"],["Data & reporting","variance analysis"],["Data & reporting","scenario analysis"],["Data & reporting","business insights"],["Data & reporting","performance metrics"],["Data & reporting","financial implications"],
+ ["Systems & integration","system integration"],["Systems & integration","integrations"],["Systems & integration","APIs"],["Systems & integration","REST APIs"],["Systems & integration","data flows"],["Systems & integration","field mappings"],["Systems & integration","field mapping"],["Systems & integration","validation rules"],["Systems & integration","exception scenarios"],["Systems & integration","ETL"],["Systems & integration","data modelling"],["Systems & integration","data modeling"],["Systems & integration","data mapping"],["Systems & integration","JSON"],["Systems & integration","cloud-based platforms"],["Systems & integration","auditability"],["Systems & integration","access control"],
+ ["Healthcare & regulated domain","healthcare"],["Healthcare & regulated domain","digital health"],["Healthcare & regulated domain","virtual care"],["Healthcare & regulated domain","clinical operations"],["Healthcare & regulated domain","clinical informatics"],["Healthcare & regulated domain","care-delivery workflows"],["Healthcare & regulated domain","patient safety"],["Healthcare & regulated domain","provider scheduling"],["Healthcare & regulated domain","clinical documentation"],["Healthcare & regulated domain","EHR"],["Healthcare & regulated domain","EMR"],["Healthcare & regulated domain","HIPAA"],["Healthcare & regulated domain","PHI"],["Healthcare & regulated domain","HL7"],["Healthcare & regulated domain","FHIR"],["Healthcare & regulated domain","SMART on FHIR"],["Healthcare & regulated domain","clinical data exchange"],["Healthcare & regulated domain","privacy requirements"],["Healthcare & regulated domain","security requirements"],["Healthcare & regulated domain","compliance"]
+];
+const JD_TERM_ALIASES={
+ "requirements elicitation":["requirements gathering","gathering business requirements","requirements"],
+ "requirements discovery":["requirements gathering","gathering business requirements"],
+ "stakeholder engagement":["stakeholder management","stakeholder coordination","stakeholder collaboration"],
+ "stakeholder interviews":["stakeholder management","stakeholder coordination"],
+ "functional specifications":["FRD","functional spec","business requirements"],
+ "functional requirements":["business requirements","FRD"],
+ "business rules":["business requirements","acceptance criteria"],
+ "current-state":["AS-IS","process mapping","process analysis"],
+ "future-state":["TO-BE","process mapping","process analysis"],
+ "process mapping":["process mapping","process flows","workflow mapping"],
+ "requirements traceability":["traceability","requirements"],
+ "user acceptance testing":["UAT","UAT coordination"],
+ "test scenarios":["UAT","UAT test cases"],
+ "backlog refinement":["Agile","Scrum","Azure DevOps"],
+ "sprint planning":["Agile","Scrum"],
+ "data flows":["ETL","data integration","APIs/JSON","data modelling"],
+ "field mapping":["data mapping","data integration"],
+ "system integration":["ETL/Data Integration","data integration","APIs/JSON"],
+ "integrations":["ETL/Data Integration","APIs/JSON","data integration"],
+ "validation rules":["data validation","solution validation"],
+ "KPI definition":["KPI Analysis","KPIs","KPI"],
+ "baseline measures":["KPI Analysis","performance analysis"],
+ "operational reporting":["reporting automation","SQL","KPI reporting"],
+ "data reconciliation":["reconciliation","data validation"],
+ "Power BI":["Power BI"],
+ "Excel":["Excel"],
+ "Tableau":["Tableau"],
+ "clinical operations":["healthcare","clinical"],
+ "clinical informatics":["healthcare","clinical"],
+ "digital health":["healthcare"],
+ "virtual care":["healthcare"],
+ "EHR":["healthcare"],
+ "EMR":["healthcare"],
+ "HIPAA":["healthcare"],
+ "PHI":["healthcare"],
+ "HL7":["healthcare"],
+ "FHIR":["healthcare"],
+ "SMART on FHIR":["healthcare"]
+};
+function normalizeMatchText(value){return String(value||"").toLowerCase().replace(/&/g," and ").replace(/[^a-z0-9+#]+/g," ").replace(/\s+/g," ").trim()}
+function textHasPhrase(haystack,needle){const h=" "+normalizeMatchText(haystack)+" ",n=" "+normalizeMatchText(needle)+" ";return n.trim().length>0&&h.includes(n)}
+function selectedJobDescription(job){
+ if(!job)return "";
+ const id=resumeJobId(job),override=(db.resume.jdOverrides||{})[id];
+ if(override&&override.trim())return override.trim();
+ const app=(db.apps||[]).find(a=>a.url&&job.url&&a.url===job.url&&a.jdDescription&&a.jdCaptureType!=="feed_excerpt");
+ if(app)return app.jdDescription.trim();
+ return job.description||"";
+}
+function resumeJDSourceLabel(job){
+ if(!job)return "Select a vacancy first.";
+ const override=(db.resume.jdOverrides||{})[resumeJobId(job)];
+ if(override&&override.trim())return "Using your saved full JD for this vacancy.";
+ const app=(db.apps||[]).find(a=>a.url&&job.url&&a.url===job.url&&a.jdDescription&&a.jdCaptureType!=="feed_excerpt");
+ if(app)return "Using the full JD saved in your application tracker.";
+ return job.description?"Using the job-feed description. It may be an excerpt; paste the full employer JD for better keyword extraction.":"No job description is available. Paste the full JD to continue.";
+}
+function cvHasJDTerm(term,cv){
+ const source=String(cv||"");
+ if(textHasPhrase(source,term))return true;
+ const aliases=JD_TERM_ALIASES[term]||[];
+ return aliases.some(alias=>textHasPhrase(source,alias));
+}
+function extractJdKeywords(job,cv,jdText){
+ const source=(jdText||selectedJobDescription(job)||"").trim();
+ if(!source)return {source:"",keywords:[],required:[],preferred:[],matched:[],missing:[]};
+ const preferredMarker=source.search(/\b(preferred qualifications|preferred skills|nice to have|desirable qualifications|bonus points|additional qualifications)\b/i);
+ const terms=[];
+ const seen=new Set();
+ for(const pair of JD_KEYWORD_BANK){
+  const category=pair[0],term=pair[1],key=normalizeMatchText(term);
+  if(seen.has(key)||!textHasPhrase(source,term))continue;
+  seen.add(key);
+  const first=normalizeMatchText(source).indexOf(key);
+  const isPreferred=preferredMarker>=0&&first>=0&&first>normalizeMatchText(source.slice(0,preferredMarker)).length;
+  const evidence=cvHasJDTerm(term,cv);
+  terms.push({category,term,priority:isPreferred?"Preferred":"Core / stated",evidence,score:evidence?1:0});
+ }
+ const order={"Core / stated":0,"Preferred":1};
+ terms.sort((a,b)=>(order[a.priority]-order[b.priority])||a.category.localeCompare(b.category)||a.term.localeCompare(b.term));
+ return {
+  source,
+  keywords:terms,
+  required:terms.filter(x=>x.priority==="Core / stated"),
+  preferred:terms.filter(x=>x.priority==="Preferred"),
+  matched:terms.filter(x=>x.evidence),
+  missing:terms.filter(x=>!x.evidence)
+ };
+}
+function keywordAnalysis(job,cv,jdText){
+ const result=extractJdKeywords(job,cv,jdText);
+ const matchedTerms=result.matched.map(x=>x.term);
+ return {...result,matchedTerms,requiredMatched:result.required.filter(x=>x.evidence),preferredMatched:result.preferred.filter(x=>x.evidence)};
+}
+function renderJDKeywordAnalysis(){
+ const box=$("resumeJDAnalysis"),job=selectedResumeJob(),cv=$("resumeText").value.trim(),jd=$("resumeJD").value.trim();
+ if(!box||!job||!jd){if(box)box.hidden=true;return}
+ const a=keywordAnalysis(job,cv,jd);
+ const groups=[...new Set(a.keywords.map(x=>x.category))];
+ const parts=groups.map(group=>{
+  const items=a.keywords.filter(x=>x.category===group);
+  return '<div class="jd-group"><b>'+esc(group)+'</b><div class="jd-terms">'+items.map(x=>'<span class="jd-term '+(x.evidence?"matched":"missing")+'">'+esc(x.term)+' <small>'+(x.evidence?"In CV": "Not evidenced")+'</small></span>').join("")+'</div></div>';
+ }).join("");
+ const coverage=a.required.length?Math.round(a.requiredMatched.length/a.required.length*100):0;
+ box.hidden=false;
+ box.innerHTML='<h3>Keywords extracted from this JD</h3><div class="resume-metric"><div><b>'+a.keywords.length+'</b><span class="muted">Relevant JD terms detected</span></div><div><b>'+a.requiredMatched.length+'/'+a.required.length+'</b><span class="muted">Core terms evidenced in your CV</span></div><div><b>'+a.preferredMatched.length+'/'+a.preferred.length+'</b><span class="muted">Preferred terms evidenced</span></div><div><b>'+coverage+'%</b><span class="muted">Core keyword evidence coverage</span></div></div><p class="muted">Green terms appear in your master CV or an explicitly mapped equivalent. Amber terms are in the JD but not evidenced in your CV, so they will not be added to the document.</p>'+parts;
+}
+function renderResumeAnalysis(){
+ const box=$("resumeAnalysis"),job=selectedResumeJob(),cv=$("resumeText").value.trim(),jd=$("resumeJD")?.value.trim()||"";
+ if(!job||!cv||!jd){box.hidden=true;return}
+ const a=keywordAnalysis(job,cv,jd),missing=a.missing.map(x=>x.term);
+ box.hidden=false;
+ box.innerHTML='<h3>CV-to-JD evidence check</h3><div class="resume-metric"><div><b>'+a.requiredMatched.length+'/'+a.required.length+'</b><span class="muted">Core JD keywords evidenced</span></div><div><b>'+a.matched.length+'/'+a.keywords.length+'</b><span class="muted">All extracted terms evidenced</span></div></div><p><b>Prioritised terms already supported by your CV:</b></p><p>'+esc(a.matchedTerms.join(" · ")||"No terms from the JD keyword bank were evidenced in the current CV.")+'</p><div class="resume-warning"><b>Not evidenced in your CV; not added:</b><br>'+esc(missing.slice(0,24).join(" · ")||"No gaps detected in the extracted keyword list.")+'</div><p class="muted">This is a phrase-evidence check, not an ATS score or a claim that you meet every requirement. Review the full JD and the generated CV before applying.</p>';
+}
+function scoreAgainstJD(value,keywords){
+ const norm=normalizeMatchText(value);
+ return (keywords||[]).reduce((sum,item)=>{
+  const term=typeof item==="string"?item:item.term;
+  if(!term)return sum;
+  const required=typeof item==="string"?1.3:(item.priority==="Preferred"?0.7:1.3);
+  return sum+(textHasPhrase(norm,term)?required:0);
+ },0);
+}
+function rankSummaryLines(lines,keywords){
+ const joined=(lines||[]).join(" ").replace(/\s+/g," ").trim();
+ const sentences=(joined.match(/[^.!?]+[.!?]?/g)||[joined]).map(x=>x.trim()).filter(Boolean);
+ const unique=[];
+ for(const sentence of sentences)if(!unique.some(x=>x.toLowerCase()===sentence.toLowerCase()))unique.push(sentence);
+ unique.sort((a,b)=>{
+  const leadA=/business analyst/i.test(a)&&/\b\d+\+?\s+years?\b/i.test(a)?3:0;
+  const leadB=/business analyst/i.test(b)&&/\b\d+\+?\s+years?\b/i.test(b)?3:0;
+  return (leadB+scoreAgainstJD(b,keywords))-(leadA+scoreAgainstJD(a,keywords));
+ });
+ return unique;
+}
+function rankSkillLine(line,keywords,maxItems=7){
+ const idx=line.indexOf(":");if(idx<0||!line.includes(","))return line;
+ const label=line.slice(0,idx+1),skills=line.slice(idx+1).split(",").map(x=>x.trim()).filter(Boolean);
+ const ranked=skills.map((skill,index)=>({skill,index,score:scoreAgainstJD(skill,keywords)}));
+ ranked.sort((a,b)=>(b.score-a.score)||a.index-b.index);
+ return label+" "+ranked.slice(0,maxItems).sort((a,b)=>a.index-b.index).map(x=>x.skill).join(", ");
+}
+function keywordHits(line,keywords){return scoreAgainstJD(line,keywords)}
+function countWords(text){return (String(text||"").match(/\b[\w+#.-]+\b/g)||[]).length}
+function scoreResumeBullet(line,keywords){
+ let score=scoreAgainstJD(line,keywords)*4;
+ if(/\b(?:40%|98%|25%|80%|500 units?)\b/i.test(line))score+=3;
+ if(/\b(?:requirements?|stakeholders?|SQL|KPI|UAT|data validation|reporting|process)\b/i.test(line))score+=1.2;
+ score-=Math.max(0,countWords(line)-28)*0.08;
+ return score;
+}
+function splitExperienceRoles(lines){
+ const roles=[];let current=null;
+ const datePattern=/((?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s*)?['’]?\d{2,4}\s*[-–]\s*(?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s*)?(?:['’]?\d{2,4}|present|current))\s*$/i;
+ for(const raw of lines||[]){
+  const line=raw.replace(/^[•●▪·\-]\s*/,"").trim();
+  if(!line)continue;
+  const match=line.match(datePattern),title=match?line.slice(0,match.index).trim():line;
+  const isHeading=!!match&&/(consultant|analyst|engineer|manager|specialist|associate|executive|researcher|intern)/i.test(title);
+  if(isHeading){current={heading:line,bullets:[]};roles.push(current)}
+  else{
+   if(!current){current={heading:"",bullets:[]};roles.push(current)}
+   current.bullets.push(line);
+  }
+ }
+ return roles;
+}
+function selectExperienceContent(lines,keywords,strictness=0){
+ const roles=splitExperienceRoles(lines),result=[];
+ roles.forEach((role,index)=>{
+  if(role.heading)result.push({kind:"role",text:role.heading});
+  const max=index===0?(strictness>=2?4:strictness===1?5:6):(strictness>=1?1:2);
+  const ranked=role.bullets.map((text,i)=>({text,i,score:scoreResumeBullet(text,keywords)})).sort((a,b)=>(b.score-a.score)||a.i-b.i);
+  const chosen=ranked.slice(0,max).sort((a,b)=>a.i-b.i);
+  chosen.forEach(x=>result.push({kind:"bullet",text:x.text,score:x.score}));
+ });
+ return result;
+}
+function selectProjectContent(lines,keywords,limit=2){
+ const projects=(lines||[]).map((text,index)=>({text:text.replace(/^[•●▪·\-]\s*/,"").trim(),index,score:scoreResumeBullet(text,keywords)})).filter(x=>x.text);
+ return projects.sort((a,b)=>(b.score-a.score)||a.index-b.index).slice(0,limit).sort((a,b)=>a.index-b.index).map(x=>({kind:"project",text:x.text,score:x.score}));
+}
+function selectOnePageSections(parsed,analysis){
+ const keywords=analysis.keywords;
+ const sourceSections=parsed.sections||[];
+ const get=(title)=>sourceSections.find(s=>s.title===title);
+ let strictness=0,skillsLimit=7,projectLimit=2,keepAchievements=true;
+ function build(){
+  const sections=[];
+  const summary=get("PROFILE SUMMARY");
+  if(summary){
+   const sentences=rankSummaryLines(summary.lines,keywords);
+   const selected=sentences.slice(0,2);
+   sections.push({title:"PROFILE SUMMARY",lines:selected.map(text=>({kind:"text",text}))});
+  }
+  const skillSection=get("CORE SKILLS");
+  if(skillSection){
+   const lines=skillSection.lines.filter(x=>x.includes(":")).map(x=>rankSkillLine(x.replace(/^[•●▪·\-]\s*/,""),keywords,skillsLimit));
+   sections.push({title:"CORE SKILLS",lines:lines.map(text=>({kind:"skill",text}))});
+  }
+  const experience=get("PROFESSIONAL EXPERIENCE");
+  if(experience){
+   sections.push({title:"PROFESSIONAL EXPERIENCE",lines:selectExperienceContent(experience.lines,keywords,strictness)});
+  }
+  const projects=get("SELECTED PROJECTS");
+  if(projects){
+   sections.push({title:"SELECTED PROJECTS",lines:selectProjectContent(projects.lines,keywords,projectLimit)});
+  }
+  const education=get("EDUCATION");
+  if(education)sections.push({title:"EDUCATION",lines:education.lines.map(text=>({kind:"education",text}))});
+  const achievements=get("ACHIEVEMENTS");
+  if(achievements&&keepAchievements)sections.push({title:"ACHIEVEMENTS",lines:achievements.lines.slice(0,1).map(text=>({kind:"bullet",text:text.replace(/^[•●▪·\-]\s*/,"")}))});
+  return sections.filter(s=>s.lines.length);
+ }
+ let sections=build();
+ const words=()=>sections.reduce((n,s)=>n+s.lines.reduce((m,x)=>m+countWords(x.text),0),0);
+ // Adaptive content selection replaces the old 470-word hard stop.
+ // It progressively removes lower-priority items while retaining all roles and education.
+ if(words()>430){keepAchievements=false;strictness=1;skillsLimit=6;sections=build()}
+ if(words()>405){strictness=2;projectLimit=1;skillsLimit=5;sections=build()}
+ if(words()>380){
+  const exp=sections.find(s=>s.title==="PROFESSIONAL EXPERIENCE");
+  if(exp){
+   const roles=exp.lines.filter(x=>x.kind==="role"),bullets=exp.lines.filter(x=>x.kind==="bullet");
+   while(words()>380&&bullets.length>4){bullets.pop();exp.lines=[...roles,...bullets]}
+  }
+ }
+ return {sections,estimatedWords:words(),fitProfile:strictness===0?"Standard":strictness===1?"Compact": "Tight"};
+}
+
 function saveResumeLocally(){const cv=$("resumeText").value.trim(),email=$("resumeEmail").value.trim();if(cv.length>80000)throw new Error("The extracted CV is too long for local browser storage. Please reduce it to under 80,000 characters.");if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw new Error("Enter a valid application email or leave it blank.");db.resume.cvText=cv;db.resume.email=email;db.resume.fileName=db.resume.fileName||"Master CV saved locally";save();$("resumeFileStatus").textContent=cv?(db.resume.fileName+" · stored in this browser"):"No CV imported"}
 function downloadBlob(blob,name){const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500)}
 async function buildATSResumeBlob(job){
  const cv=$("resumeText").value.trim();
  if(!cv)throw new Error("Import your latest BA master CV first.");
- const sourceWordCount=cv.split(/\s+/).filter(Boolean).length;
- if(sourceWordCount>470)throw new Error("This resume template is designed for one page and supports up to 470 words. Your imported CV has "+sourceWordCount+" words. Please shorten the source CV before generating so the exported document does not spill onto a second page.");
- const parsed=parseCVText(cv),header=resumeHeaderParts(parsed.header),analysis=keywordAnalysis(job,cv);
- const jobText=((job.title||"")+" "+(job.description||"")+" "+(job.tags||"")).toLowerCase();
+ const jdText=$("resumeJD")?.value.trim()||selectedJobDescription(job);
+ const parsed=parseCVText(cv),header=resumeHeaderParts(parsed.header),analysis=keywordAnalysis(job,cv,jdText);
+ const prepared=selectOnePageSections(parsed,analysis);
  if(!parsed.header.length&&!parsed.sections.length)throw new Error("The CV text could not be separated into standard sections. Please review the extracted text.");
  const d=await loadExternalScript("https://cdn.jsdelivr.net/npm/docx@9.16.2/dist/index.iife.js","docx");
  if(!d.ExternalHyperlink)throw new Error("The Word library did not load its hyperlink feature. Please refresh and try again.");
@@ -278,53 +518,47 @@ async function buildATSResumeBlob(job){
  if(header.headline)addText(header.headline,{size:22,bold:true,color:"176B4B",alignment:d.AlignmentType.CENTER,after:32});
  addContact(header.contact,$("resumeEmail").value.trim());
 
- for(const section of parsed.sections){
-  const lines=section.lines.map(x=>x.trim()).filter(Boolean);
-  if(!lines.length)continue;
+ for(const section of prepared.sections){
+  if(!section.lines.length)continue;
   addHeading(section.title);
   if(section.title==="PROFILE SUMMARY"){
-   const summary=rankSummaryLines(lines,jobText).join(" ");
-   if(summary)addText(summary,{size:20,after:64});
+   const summary=section.lines.map(x=>x.text).join(" ");
+   if(summary)addText(summary,{size:19,after:48});
    continue;
   }
   if(section.title==="CORE SKILLS"){
-   for(const raw of lines){
-    const line=rankSkillLine(raw.replace(/^[•●▪·\-]\s*/,""),analysis.matched),colon=line.indexOf(":");
-    if(colon>0)addRich([makeRun(line.slice(0,colon+1)+" ",{size:20,bold:true,color:"24332B"}),makeRun(line.slice(colon+1).trim(),{size:20})],{after:35});
-    else addText(line,{size:20,after:35});
+   for(const item of section.lines){
+    const line=item.text,colon=line.indexOf(":");
+    if(colon>0)addRich([makeRun(line.slice(0,colon+1)+" ",{size:18,bold:true,color:"24332B"}),makeRun(line.slice(colon+1).trim(),{size:18})],{after:26});
+    else addText(line,{size:18,after:26});
    }
    continue;
   }
   if(section.title==="PROFESSIONAL EXPERIENCE"){
-   for(const raw of lines){
-    const line=raw.replace(/^[•●▪·\-]\s*/,"").trim();
-    if(!line)continue;
-    if(isExperienceHeading(line))addExperienceHeading(line);else addBullet(line);
+   for(const item of section.lines){
+    if(item.kind==="role")addExperienceHeading(item.text);
+    else addBullet(item.text);
    }
    continue;
   }
   if(section.title==="SELECTED PROJECTS"){
-   for(const line of lines)addProject(line);
+   for(const item of section.lines)addProject(item.text);
    continue;
   }
   if(section.title==="EDUCATION"){
-   for(const raw of lines)addEducation(raw);
+   for(const item of section.lines)addEducation(item.text);
    continue;
   }
-  if(section.title==="ACHIEVEMENTS"||section.title==="CERTIFICATIONS"){
-   for(const line of lines)addBullet(line);
-   continue;
-  }
-  for(const line of lines)addText(line,{size:19,after:36});
+  for(const item of section.lines)addBullet(item.text);
  }
  const doc=new d.Document({
   creator:"Rucha Kardile",
   title:"Rucha Kardile - Business Analyst CV",
-  description:"One-page, single-column ATS-oriented CV formatted from the user's supplied master CV.",
+  description:"One-page ATS CV with job-specific keyword prioritisation from the selected JD and evidence-only content selection.",
   sections:[{
    properties:{page:{
     size:{width:11906,height:16838},
-    margin:{top:540,right:650,bottom:540,left:650}
+    margin:{top:480,right:620,bottom:480,left:620}
    }},
    children
   }]
@@ -436,8 +670,11 @@ $("importBtn").onclick=()=>$("importFile").click();$("importFile").onchange=asyn
 $("resumeFile").onchange=async e=>{const file=e.target.files&&e.target.files[0];if(!file)return;if(!file.name.toLowerCase().endsWith(".docx"))return alert("Please upload a Word .docx file.");if(file.size>5*1024*1024)return alert("Please keep the CV under 5 MB.");try{$("resumeFileStatus").textContent="Reading CV locally…";const mammoth=await loadExternalScript("https://cdn.jsdelivr.net/npm/mammoth@1.13.1/mammoth.browser.min.js","mammoth");const result=await mammoth.extractRawText({arrayBuffer:await file.arrayBuffer()});if(!result.value||result.value.trim().length<100)throw new Error("The document did not yield enough text. It may be image-only.");if(result.value.length>80000)throw new Error("The extracted CV is over 80,000 characters. Please use a shorter master CV.");db.resume.cvText=result.value.trim();db.resume.fileName=file.name;save();renderResumeFields();renderResumeAnalysis();$("resumeFileStatus").textContent=file.name+" · stored in this browser"}catch(err){$("resumeFileStatus").textContent="Import failed";alert("Could not read this Word file: "+err.message)}};
 $("saveResume").onclick=()=>{try{saveResumeLocally();renderResumeAnalysis();alert("Your CV text and application email are saved only in this browser.")}catch(err){alert(err.message)}};
 $("clearResume").onclick=()=>{if(!confirm("Remove the saved CV text and application email from this browser?"))return;db.resume={cvText:"",fileName:"",email:"",selectedId:""};save();renderResumeFields();$("resumeAnalysis").hidden=true;$("resumeFile").value=""};
-$("resumeJob").onchange=()=>{db.resume.selectedId=$("resumeJob").value;save();$("resumeConfirm").checked=false;updateResumeJobInfo();renderResumeAnalysis()};
-$("analyzeResume").onclick=()=>{try{saveResumeLocally();renderResumeAnalysis()}catch(err){alert(err.message)}};
+$("resumeJob").onchange=()=>{db.resume.selectedId=$("resumeJob").value;save();$("resumeConfirm").checked=false;loadResumeJD();updateResumeJobInfo();renderResumeAnalysis()};
+$("resumeJD").addEventListener("input",()=>{saveResumeJDOverride();$("resumeJDSource").textContent="JD edits saved locally. Select Extract JD keywords to refresh the comparison."});
+$("extractJD").onclick=()=>{saveResumeJDOverride();renderJDKeywordAnalysis();renderResumeAnalysis()};
+
+$("analyzeResume").onclick=()=>{try{saveResumeLocally();saveResumeJDOverride();renderJDKeywordAnalysis();renderResumeAnalysis()}catch(err){alert(err.message)}};
 $("downloadResume").onclick=async()=>{try{await generateATSResume()}catch(err){alert("The Word resume could not be generated: "+err.message)}};
 
 $("batchSelectAll").onclick=()=>{document.querySelectorAll("[data-batch-role]").forEach(box=>box.checked=true);db.resume.batchIds=Array.from(document.querySelectorAll("[data-batch-role]:checked")).map(x=>x.dataset.batchRole);$("batchResumeConfirm").checked=false;save();updateBatchCount()};
