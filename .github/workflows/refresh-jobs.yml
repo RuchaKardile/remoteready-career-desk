@@ -1,4 +1,7 @@
 name: Refresh daily job feed
+concurrency:
+  group: remote-ready-job-feed
+  cancel-in-progress: false
 on:
   push:
     branches: [main]
@@ -25,4 +28,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add jobs.json
           git diff --cached --quiet || git commit -m "Refresh daily job feed"
-          git push
+          # Rebase this data update on any source, README or site commit pushed
+          # while the feed was being fetched. Never force-push over user changes.
+          git pull --rebase origin main
+          git push origin HEAD:main
