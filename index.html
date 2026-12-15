@@ -37,7 +37,7 @@ nav{display:flex;gap:7px;flex-wrap:wrap;margin:18px 0}nav button,.btn{background
 <div class="panel"><h2>CV match profile</h2><p>These defaults reflect your BA-focused master CV. Edit keywords to adjust the transparent matching score. Your entries stay in this browser.</p><div class="field"><label>Headline</label><input id="pHeadline"></div><div class="field"><label>Core skills, comma separated</label><textarea id="pSkills"></textarea></div><div class="field"><label>Target countries</label><input id="pCountries"></div><div class="field"><label>Roles to avoid</label><input id="pAvoid"></div><button class="btn primary" id="saveProfile">Save profile and recalculate</button></div>
 </section>
 <section class="page" id="resume">
-<div class="notice"><b>Private by design:</b> Import your master CV as a Word .docx file. It is read in your browser and saved only in this browser's local storage. The CV file and application email are never uploaded to GitHub or sent to a resume service. The document-generation library loads from a public CDN, but your CV data stays on this device.</div>
+<div class="notice"><b>Private by design:</b> Import your latest BA Master CV as a Word .docx file, not an older auto-generated CV. It is read in your browser and saved only in this browser's local storage. The CV file and application email are never uploaded to GitHub or sent to a resume service. The document-generation library loads from a public CDN, but your CV data stays on this device.</div>
 <div class="panel">
   <div class="rowhead"><div><h2>1. Add your master CV</h2><div class="muted">Import once, then reuse it for eligible vacancies.</div></div><span class="tag" id="resumeFileStatus">No CV imported</span></div>
   <div class="formgrid"><div class="field"><label>Master CV (.docx)</label><input id="resumeFile" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"></div><div class="field"><label>Application email for generated CVs (optional)</label><input id="resumeEmail" type="email" placeholder="Use the email you apply from"></div></div>
@@ -95,7 +95,7 @@ function updateResumeJobInfo(){const j=selectedResumeJob();if(!$("resumeJobInfo"
 
 function parseCVText(text){
  const headingMap=[
-  ["PROFESSIONAL SUMMARY",/^(PROFILE SUMMARY|PROFESSIONAL SUMMARY|SUMMARY)$/i],
+  ["PROFILE SUMMARY",/^(PROFILE SUMMARY|PROFESSIONAL SUMMARY|SUMMARY)$/i],
   ["CORE SKILLS",/^(CORE SKILLS|SKILLS SUMMARY|SKILLS|TECHNICAL SKILLS)$/i],
   ["PROFESSIONAL EXPERIENCE",/^(PROFESSIONAL EXPERIENCE|WORK EXPERIENCE|WORK HISTORY|EXPERIENCE)$/i],
   ["SELECTED PROJECTS",/^(SELECTED PROJECTS|KEY PROJECTS?|PROJECTS)$/i],
@@ -219,7 +219,7 @@ async function buildATSResumeBlob(job){
   const lines=section.lines.map(x=>x.trim()).filter(Boolean);
   if(!lines.length)continue;
   addHeading(section.title);
-  if(section.title==="PROFESSIONAL SUMMARY"){
+  if(section.title==="PROFILE SUMMARY"){
    const summary=rankSummaryLines(lines,jobText).join(" ");
    if(summary)addText(summary,{size:19,after:45});
    continue;
