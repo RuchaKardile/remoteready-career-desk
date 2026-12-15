@@ -199,7 +199,7 @@ async function buildATSResumeBlob(job){
   const title=(match?raw.slice(0,match.index):raw).replace(/[\t\s|]+$/g,"").replace(/\t+/g," | ").trim();
   const runs=[makeRun(title,{size:20,bold:true,color:"17251E"})];
   if(date)runs.push(makeRun("\t"),makeRun(date,{size:19,bold:true,color:"536159"}));
-  addRich(runs,{before:84,after:36,keepNext:true,tabStops:date?[{type:d.TabStopType.RIGHT,position:d.TabStopPosition.MAX}]:undefined});
+  addRich(runs,{before:84,after:36,keepNext:true,tabStops:date?[{type:d.TabStopType.RIGHT,position:10150}]:undefined});
  };
  const hyperlink=(label,url,size=17)=>new d.ExternalHyperlink({
   children:[makeRun(label,{size,color:"176B9B",style:"Hyperlink"})],
@@ -255,7 +255,7 @@ async function buildATSResumeBlob(job){
   const m=line.match(/^(.*?)(?:\s*\|\s*)(\d{4}\s*[-–]\s*\d{4})$/);
   if(m){
    const runs=[makeRun(m[1],{size:19,color:"24332B"}),makeRun("\t"),makeRun(m[2],{size:19,bold:true,color:"536159"})];
-   addRich(runs,{after:30,tabStops:[{type:d.TabStopType.RIGHT,position:d.TabStopPosition.MAX}]});
+   addRich(runs,{after:30,tabStops:[{type:d.TabStopType.RIGHT,position:10150}]});
   }else addText(line,{size:19,after:30});
  };
 
