@@ -165,6 +165,8 @@ async function buildATSResumeBlob(job){
  const addRich=(runs,opts={})=>{
   children.push(new d.Paragraph({
    children:runs,
+   heading:opts.heading,
+   tabStops:opts.tabStops,
    alignment:opts.alignment,
    bullet:opts.bullet?{level:0}:undefined,
    indent:opts.bullet?{left:360,hanging:180}:opts.indent,
@@ -177,41 +179,29 @@ async function buildATSResumeBlob(job){
  };
  const addText=(text,opts={})=>addRich([makeRun(text,opts)],opts);
  const addHeading=(title)=>{
-  addRich([makeRun(title.toUpperCase(),{size:21,bold:true,color:"176B4B"})],{before:115,after:55,keepNext:true,border:true});
+  addRich([makeRun(title.toUpperCase(),{size:21,bold:true,color:"176B4B"})],{heading:d.HeadingLevel.HEADING_2,before:115,after:55,keepNext:true,border:true});
  };
  const addBullet=(text,opts={})=>{
   const clean=String(text||"").replace(/^[•●▪·\-]\s*/,"").trim();
   if(clean)addRich([makeRun(clean,{size:19})],{bullet:true,after:50,keepLines:true});
  };
  const isExperienceHeading=(line)=>{
-  const clean=(line||"").replace(/\t+/g," | ").trim();
-  const hasDate=/\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s*['’]?\d{2,4}\b/i.test(clean);
-  const hasRange=/\b(present|current)\b/i.test(clean)||/\b\d{4}\s*[-–]\s*(?:\d{4}|present|current)\b/i.test(clean);
-  return (hasDate&&hasRange)||(clean.includes("|")&&/(consultant|analyst|engineer|manager|specialist|associate|executive|researcher|intern)/i.test(clean)&&clean.length<150);
+  const clean=(line||"").trim();
+  const datePattern=/((?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\\.?\\s*)?['’]?\\d{2,4}\\s*[-–]\\s*(?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\\.?\\s*)?(?:['’]?\\d{2,4}|present|current))\\s*$/i;
+  const dateMatch=clean.match(datePattern);
+  const title=clean.slice(0,dateMatch?dateMatch.index:clean.length).trim();
+  return !!dateMatch && title.length>3 && title.length<180 &&
+   /(consultant|analyst|engineer|manager|specialist|associate|executive|researcher|intern)/i.test(title);
  };
  const addExperienceHeading=(line)=>{
-  const clean=line.replace(/\t+/g," | ").replace(/\s*\|\s*/g," | ").trim();
-  addRich([makeRun(clean,{size:20,bold:true,color:"17251E"})],{before:70,after:35,keepNext:true});
- };
- const addProject=(line)=>{
-  const clean=line.replace(/^[•●▪·\-]\s*/,"").trim();
-  if(!clean)return;
-  const colon=clean.indexOf(":");
-  if(colon>0&&colon<180){
-   const titleAndTools=clean.slice(0,colon).trim(),description=clean.slice(colon+1).trim();
-   const parts=titleAndTools.split("|").map(x=>x.trim()).filter(Boolean);
-   addText(parts[0]||titleAndTools,{size:19,bold:true,before:35,after:12,keepNext:true});
-   if(parts.length>1)addText("Tools: "+parts.slice(1).join(", "),{size:17,color:"59685F",after:22,keepNext:!!description});
-   if(description)addBullet(description);
-   return;
-  }
-  if(/^github\s*:/i.test(clean)){
-   addRich([makeRun("GitHub: ",{size:16,bold:true,color:"52635A"}),makeRun(clean.replace(/^github\s*:\s*/i,""),{size:16,color:"52635A"})],{indent:{left:220},after:35});
-   return;
-  }
-  const sentence=/[.!?]$/.test(clean)||/^(designed|built|developed|analysed|analyzed|created|extracted|implemented|automated|used|applied|delivered|measured|evaluated|conducted|supported)\b/i.test(clean);
-  if(sentence)addBullet(clean);
-  else addText(clean,{size:19,bold:true,before:35,after:12,keepNext:true});
+  const raw=(line||"").trim();
+  const datePattern=/((?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\\.?\\s*)?['’]?\\d{2,4}\\s*[-–]\\s*(?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\\.?\\s*)?(?:['’]?\\d{2,4}|present|current))\\s*$/i;
+  const match=raw.match(datePattern);
+  const date=match?match[1].trim():"";
+  const title=(match?raw.slice(0,match.index):raw).replace(/[\\t\\s|]+$/g,"").replace(/\\t+/g," | ").trim();
+  const runs=[makeRun(title,{size:19,bold:true,color:"17251E"})];
+  if(date)runs.push(makeRun("\\t"),makeRun(date,{size:18,bold:true,color:"536159"}));
+  addRich(runs,{before:75,after:35,keepNext:true,tabStops:date?[{type:d.TabStopType.RIGHT,position:d.TabStopPosition.MAX}]:undefined});
  };
 
  // Name, original professional headline and contact information only.
@@ -284,8 +274,8 @@ async function buildATSResumeBlob(job){
 }
 function roleFileName(job){
  const employer=(job.company||"Company").replace(/[^a-z0-9]+/gi,"_").replace(/^_|_$/g,"");
- const role=(job.title||"Business_Analyst").replace(/\b(senior|sr|principal|lead|junior)\b/gi,"").replace(/[^a-z0-9]+/gi,"_").replace(/^_|_$/g,"");
- return "Rucha_Kardile_CV_"+employer+(role?"_"+role:"")+".docx";
+ const role=(job.title||"Business_Analyst").replace(/\b(senior|sr|principal|lead|junior|ii|iii|iv)\b/gi,"").replace(/[^a-z0-9]+/gi,"_").replace(/^_|_$/g,"");
+ return "Rucha_Kardile_"+employer+(role?"_"+role:"")+"_CV.docx";
 }
 function selectedBatchJobs(){
  const ids=new Set(Array.from(document.querySelectorAll("[data-batch-role]:checked")).map(x=>x.dataset.batchRole));
