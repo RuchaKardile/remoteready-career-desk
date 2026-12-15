@@ -424,6 +424,7 @@ document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{document.query
 $("refresh").onclick=load;$("addVacancy").onclick=()=>$("manualPanel").hidden=!$("manualPanel").hidden;
 $("saveManual").onclick=()=>{let j={id:"manual-"+Date.now(),title:$("mTitle").value,company:$("mCompany").value,location:$("mLocation").value,url:$("mUrl").value,track:$("mTrack").value,type:$("mRole").value,source:"Manual",date:new Date().toISOString().slice(0,10),description:""};if(!j.title||!j.url)return alert("Add at least a role title and vacancy URL.");feed.unshift(j);$("manualPanel").hidden=true;renderJobs();stats()};
 $("saveApp").onclick=()=>{if(!$("aRole").value||!$("aCompany").value)return alert("Enter a role and company.");addApp()};
+$("aJD").addEventListener("input",()=>{$("aJDType").value="manual";$("aJDHelp").textContent="Manual JD copy. It will be saved locally with this application and included in your JSON backup."});
 $("saveJDEditor").onclick=saveJDEditor;
 $("closeJDEditor").onclick=()=>{$("jdEditorPanel").hidden=true;jdEditingIndex=null};
 $("downloadJDEditor").onclick=()=>{if(jdEditingIndex!==null)downloadJDSnapshot(db.apps[jdEditingIndex])};
