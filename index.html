@@ -187,7 +187,7 @@ async function buildATSResumeBlob(job){
  };
  const isExperienceHeading=(line)=>{
   const clean=(line||"").trim();
-  const datePattern=/((?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\\.?\\s*)?['’]?\\d{2,4}\\s*[-–]\\s*(?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\\.?\\s*)?(?:['’]?\\d{2,4}|present|current))\\s*$/i;
+  const datePattern=/((?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s*)?['’]?\d{2,4}\s*[-–]\s*(?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s*)?(?:['’]?\d{2,4}|present|current))\s*$/i;
   const dateMatch=clean.match(datePattern);
   const title=clean.slice(0,dateMatch?dateMatch.index:clean.length).trim();
   return !!dateMatch && title.length>3 && title.length<180 &&
@@ -195,13 +195,13 @@ async function buildATSResumeBlob(job){
  };
  const addExperienceHeading=(line)=>{
   const raw=(line||"").trim();
-  const datePattern=/((?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\\.?\\s*)?['’]?\\d{2,4}\\s*[-–]\\s*(?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\\.?\\s*)?(?:['’]?\\d{2,4}|present|current))\\s*$/i;
+  const datePattern=/((?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s*)?['’]?\d{2,4}\s*[-–]\s*(?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s*)?(?:['’]?\d{2,4}|present|current))\s*$/i;
   const match=raw.match(datePattern);
   const date=match?match[1].trim():"";
   const title=(match?raw.slice(0,match.index):raw).replace(/[\\t\\s|]+$/g,"").replace(/\\t+/g," | ").trim();
   const runs=[makeRun(title,{size:19,bold:true,color:"17251E"})];
   if(date)runs.push(makeRun("\\t"),makeRun(date,{size:18,bold:true,color:"536159"}));
-  addRich(runs,{before:75,after:35,keepNext:true,tabStops:date?[{type:d.TabStopType.RIGHT,position:d.TabStopPosition.MAX}]:undefined});
+  addRich(runs,{before:75,after:35,keepNext:true,tabStops:date?[{type:d.TabStopType.RIGHT,position:10180}]:undefined});
  };
 
  // Name, original professional headline and contact information only.
