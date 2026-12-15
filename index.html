@@ -156,6 +156,8 @@ function downloadBlob(blob,name){const url=URL.createObjectURL(blob),a=document.
 async function buildATSResumeBlob(job){
  const cv=$("resumeText").value.trim();
  if(!cv)throw new Error("Import your latest BA master CV first.");
+ const sourceWordCount=cv.split(/\s+/).filter(Boolean).length;
+ if(sourceWordCount>470)throw new Error("This resume template is designed for one page and supports up to 470 words. Your imported CV has "+sourceWordCount+" words. Please shorten the source CV before generating so the exported document does not spill onto a second page.");
  const parsed=parseCVText(cv),header=resumeHeaderParts(parsed.header),analysis=keywordAnalysis(job,cv);
  const jobText=((job.title||"")+" "+(job.description||"")+" "+(job.tags||"")).toLowerCase();
  if(!parsed.header.length&&!parsed.sections.length)throw new Error("The CV text could not be separated into standard sections. Please review the extracted text.");
