@@ -14,9 +14,9 @@ Once GitHub Pages is enabled with the GitHub Actions source, the site will be av
 https://ruchakardile.github.io/remoteready-career-desk/
 
 ## Daily job-feed refresh
-The workflow at `.github/workflows/refresh-jobs.yml` runs on pushes and daily at 08:00 India Standard Time (02:30 UTC). It fetches public Remotive, Remote OK and Arbeitnow feeds, filters recent relevant roles, and commits the updated `jobs.json`. It can also be run manually from Actions.
+The workflow at `.github/workflows/refresh-jobs.yml` runs on pushes and daily at 08:00 India Standard Time (02:30 UTC). It fetches Himalayas, Jobicy, Remotive, Remote OK and Arbeitnow feeds, filters recent analyst roles, and commits the updated `jobs.json`. The Pages workflow also runs daily at 08:15 IST so the published site picks up the refreshed data after the feed job. Both workflows can be run manually from Actions.
 
-A remote label alone is not treated as proof that an employer accepts applicants in India. Sponsorship flags are leads to verify, not a guarantee. Every vacancy should be checked on the employer's official career page before applying. The first run on 14 December 2026 found only one matching recent vacancy, and that listing was restricted to the United States, so it is not an India-eligible recommendation.
+A remote label alone is not treated as proof that an employer accepts applicants in India. Listings are separated into India/worldwide wording, sponsorship signals, target-country relocation leads, eligibility to verify, and not-India-eligible roles. Sponsorship flags are leads to verify, not a guarantee. Every vacancy should be checked on the employer's official career page before applying.
 
 ## Enable GitHub Pages (one-time setting)
 1. Open this repository's **Settings → Pages**.
@@ -32,7 +32,9 @@ The site includes a browser-based resume workspace. Import a Word `.docx` master
 - CV text and the optional application email are stored in the browser's local storage, not in this repository.
 - The DOCX extraction and generation libraries run in the user's browser.
 - Missing keywords are shown for review; they are not inserted into the CV.
-- The generated file reorders existing skills and experience bullets, but does not invent qualifications or rewrite claims.
+- The single-role generator and batch ZIP generator reorder existing summary sentences, skills and experience bullets, but do not invent qualifications or rewrite claims.
+- Batch export includes only India-listed and sponsorship-flagged roles. Relocation and uncertain-country listings require separate review in the single-role studio.
+- Select the live eligibility confirmation before generating a document. A checkbox does not verify eligibility for you.
 - Confirm the live employer listing, country eligibility and sponsorship before generating or submitting a tailored document.
 - The output is a clean ATS-oriented structure, not a guarantee of passing an employer's screening system.
 
