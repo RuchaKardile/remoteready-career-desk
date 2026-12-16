@@ -364,12 +364,11 @@ function renderResumeAnalysis(){
  box.innerHTML='<h3>CV-to-JD evidence check</h3><div class="resume-metric"><div><b>'+a.requiredMatched.length+'/'+a.required.length+'</b><span class="muted">Core JD keywords evidenced</span></div><div><b>'+a.matched.length+'/'+a.keywords.length+'</b><span class="muted">All extracted terms evidenced</span></div></div><p><b>Prioritised terms already supported by your CV:</b></p><p>'+esc(a.matchedTerms.join(" · ")||"No terms from the JD keyword bank were evidenced in the current CV.")+'</p><div class="resume-warning"><b>Not evidenced in your CV; not added:</b><br>'+esc(missing.slice(0,24).join(" · ")||"No gaps detected in the extracted keyword list.")+'</div><p class="muted">This is a phrase-evidence check, not an ATS score or a claim that you meet every requirement. Review the full JD and the generated CV before applying.</p>';
 }
 function scoreAgainstJD(value,keywords){
- const norm=normalizeMatchText(value);
  return (keywords||[]).reduce((sum,item)=>{
   const term=typeof item==="string"?item:item.term;
   if(!term)return sum;
   const required=typeof item==="string"?1.3:(item.priority==="Preferred"?0.7:1.3);
-  return sum+(textHasPhrase(norm,term)?required:0);
+  return sum+(cvHasJDTerm(term,value)?required:0);
  },0);
 }
 function rankSummaryLines(lines,keywords){
@@ -418,12 +417,11 @@ function splitExperienceRoles(lines){
 }
 function selectExperienceContent(lines,keywords,strictness=0){
  const roles=splitExperienceRoles(lines),result=[];
- roles.forEach((role,index)=>{
-  if(role.heading)result.push({kind:"role",text:role.heading});
-  const max=index===0?(strictness>=2?4:strictness===1?5:6):(strictness>=1?1:2);
-  const ranked=role.bullets.map((text,i)=>({text,i,score:scoreResumeBullet(text,keywords)})).sort((a,b)=>(b.score-a.score)||a.i-b.i);
-  const chosen=ranked.slice(0,max).sort((a,b)=>a.i-b.i);
-  chosen.forEach(x=>result.push({kind:"bullet",text:x.text,score:x.score}));
+ roles.forEach((role,roleIndex)=>{
+  if(role.heading)result.push({kind:"role",text:role.heading,roleIndex});
+  const max=roleIndex===0?(strictness>=2?4:strictness===1?5:6):(strictness>=1?1:2);
+  const ranked=role.bullets.map((text,sourceIndex)=>({text,sourceIndex,score:scoreResumeBullet(text,keywords)})).sort((a,b)=>(b.score-a.score)||(a.sourceIndex-b.sourceIndex));
+  ranked.slice(0,max).sort((a,b)=>a.sourceIndex-b.sourceIndex).forEach(x=>result.push({kind:"bullet",text:x.text,score:x.score,roleIndex,sourceIndex:x.sourceIndex}));
  });
  return result;
 }
@@ -432,17 +430,16 @@ function selectProjectContent(lines,keywords,limit=2){
  return projects.sort((a,b)=>(b.score-a.score)||a.index-b.index).slice(0,limit).sort((a,b)=>a.index-b.index).map(x=>({kind:"project",text:x.text,score:x.score}));
 }
 function selectOnePageSections(parsed,analysis){
- const keywords=analysis.keywords;
+ const keywords=analysis.keywords||[];
  const sourceSections=parsed.sections||[];
  const get=(title)=>sourceSections.find(s=>s.title===title);
- let strictness=0,skillsLimit=7,projectLimit=2,keepAchievements=true;
+ let strictness=0,skillsLimit=7,projectLimit=2,keepAchievements=true,summarySentences=2;
  function build(){
   const sections=[];
   const summary=get("PROFILE SUMMARY");
   if(summary){
    const sentences=rankSummaryLines(summary.lines,keywords);
-   const selected=sentences.slice(0,2);
-   sections.push({title:"PROFILE SUMMARY",lines:selected.map(text=>({kind:"text",text}))});
+   sections.push({title:"PROFILE SUMMARY",lines:sentences.slice(0,summarySentences).map(text=>({kind:"text",text}))});
   }
   const skillSection=get("CORE SKILLS");
   if(skillSection){
@@ -450,13 +447,9 @@ function selectOnePageSections(parsed,analysis){
    sections.push({title:"CORE SKILLS",lines:lines.map(text=>({kind:"skill",text}))});
   }
   const experience=get("PROFESSIONAL EXPERIENCE");
-  if(experience){
-   sections.push({title:"PROFESSIONAL EXPERIENCE",lines:selectExperienceContent(experience.lines,keywords,strictness)});
-  }
+  if(experience)sections.push({title:"PROFESSIONAL EXPERIENCE",lines:selectExperienceContent(experience.lines,keywords,strictness)});
   const projects=get("SELECTED PROJECTS");
-  if(projects){
-   sections.push({title:"SELECTED PROJECTS",lines:selectProjectContent(projects.lines,keywords,projectLimit)});
-  }
+  if(projects)sections.push({title:"SELECTED PROJECTS",lines:selectProjectContent(projects.lines,keywords,projectLimit)});
   const education=get("EDUCATION");
   if(education)sections.push({title:"EDUCATION",lines:education.lines.map(text=>({kind:"education",text}))});
   const achievements=get("ACHIEVEMENTS");
@@ -465,30 +458,36 @@ function selectOnePageSections(parsed,analysis){
  }
  let sections=build();
  const words=()=>sections.reduce((n,s)=>n+s.lines.reduce((m,x)=>m+countWords(x.text),0),0);
- // Adaptive content selection replaces the old 470-word hard stop.
- // It progressively removes lower-priority items while retaining all roles and education.
- if(words()>430){keepAchievements=false;strictness=1;skillsLimit=6;sections=build()}
- if(words()>405){strictness=2;projectLimit=1;skillsLimit=5;sections=build()}
- if(words()>380){
-  const exp=sections.find(s=>s.title==="PROFESSIONAL EXPERIENCE");
-  if(exp){
-   let bullets=exp.lines.filter(x=>x.kind==="bullet");
-   const roles=exp.lines.filter(x=>x.kind==="role");
-   while(words()>380&&bullets.length>4){
-    const lowest=bullets.map((item,index)=>({index,score:scoreResumeBullet(item.text,keywords)})).sort((a,b)=>a.score-b.score)[0];
-    bullets.splice(lowest.index,1);exp.lines=[];
-    let roleCursor=0,bulletCursor=0;
-    for(const item of exp.lines){if(item.kind==="role")roleCursor++;else bulletCursor++}
-    const allSelected=selectExperienceContent(experience.lines,keywords,strictness);
-    const allowed=new Set(bullets.map(x=>x.text));
-    // Rebuild in chronological source order while preserving each retained role heading.
-    exp.lines=allSelected.filter(x=>x.kind==="role"||allowed.has(x.text));
-   }
+ // Target a conservative body word budget so the document stays on one A4 page.
+ // Keep all roles, at least one bullet per role, and both qualifications.
+ if(words()>360){keepAchievements=false;strictness=1;skillsLimit=6;projectLimit=1;sections=build()}
+ if(words()>335){strictness=2;skillsLimit=5;summarySentences=2;sections=build()}
+ if(words()>315){summarySentences=1;skillsLimit=4;sections=build()}
+ const exp=sections.find(s=>s.title==="PROFESSIONAL EXPERIENCE");
+ if(exp&&words()>315){
+  const roleIndexes=[...new Set(exp.lines.filter(x=>x.kind==="role").map(x=>x.roleIndex))];
+  const bulletItems=exp.lines.filter(x=>x.kind==="bullet");
+  const keep=new Set();
+  // First retain each role's strongest bullet.
+  for(const roleIndex of roleIndexes){
+   const best=bulletItems.filter(x=>x.roleIndex===roleIndex).sort((a,b)=>b.score-a.score)[0];
+   if(best)keep.add(best);
   }
+  // Then add the next strongest evidence until the budget is reached.
+  const extras=bulletItems.filter(x=>!keep.has(x)).sort((a,b)=>b.score-a.score);
+  let rebuilt=exp.lines.filter(x=>x.kind==="role"||keep.has(x));
+  for(const item of extras){
+   const candidate=[...rebuilt,item];
+   const candidateSections=sections.map(s=>s===exp?{...s,lines:candidate}:s);
+   const candidateWords=candidateSections.reduce((n,s)=>n+s.lines.reduce((m,x)=>m+countWords(x.text),0),0);
+   if(candidateWords<=315){rebuilt.push(item)}
+  }
+  const roleOrder=new Map(roleIndexes.map((v,i)=>[v,i]));
+  rebuilt.sort((a,b)=>(roleOrder.get(a.roleIndex)??999)-(roleOrder.get(b.roleIndex)??999)||(a.kind==="role"?-1:0)-(b.kind==="role"?-1:0)||(a.sourceIndex??0)-(b.sourceIndex??0));
+  exp.lines=rebuilt;
  }
- return {sections,estimatedWords:words(),fitProfile:strictness===0?"Standard":strictness===1?"Compact": "Tight"};
+ return {sections,estimatedWords:words(),fitProfile:words()>335?"Tight":words()>315?"Compact":"Standard"};
 }
-
 function saveResumeLocally(){const cv=$("resumeText").value.trim(),email=$("resumeEmail").value.trim();if(cv.length>80000)throw new Error("The extracted CV is too long for local browser storage. Please reduce it to under 80,000 characters.");if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw new Error("Enter a valid application email or leave it blank.");db.resume.cvText=cv;db.resume.email=email;db.resume.fileName=db.resume.fileName||"Master CV saved locally";save();$("resumeFileStatus").textContent=cv?(db.resume.fileName+" · stored in this browser"):"No CV imported"}
 function downloadBlob(blob,name){const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500)}
 async function buildATSResumeBlob(job,jdOverride=null){
