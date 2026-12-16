@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-16T12:07:42.569446+00:00",
+  "updated_at": "2026-12-16T13:39:15.323709+00:00",
   "lookback_days": 45,
   "jobs": [
     {
@@ -628,6 +628,25 @@
       "date": "2026-12-12",
       "type": "ops",
       "score": 48
+    },
+    {
+      "id": "jobicy-169291",
+      "external_id": "169291",
+      "company": "UpGuard",
+      "title": "IT Operations Analyst",
+      "location": "Australia",
+      "salary": "Not disclosed",
+      "url": "https://jobicy.com/jobs/169291-it-operations-analyst-3",
+      "source_url": "https://jobicy.com/jobs/169291-it-operations-analyst-3",
+      "source": "Jobicy",
+      "description": "Who are we? At UpGuard , we are replacing manual security bottlenecks with AI-driven precision. Fresh off a US$75M Series C, we are scaling our infrastructure to process around 10 billion risk signals daily. This isn’t just growth; it’s a total reimagining of how the world manages cyber risk. We build the Risk Operations Center, the AI platform where lean security teams run cyber risk end to end. It combines security ratings, threat intelligence and AI agents to give teams one view of risk across their vendors, attack surface and workforce. We aren’t just building another tool; we’re defining a category. We provide the autonomy to ship world-class technology and the resources to do it at a global scale. About the role We're looking for a customer-focused, proactive IT Operations Analyst to join our IT Operations team. You'll be the front face of internal IT support, making sure our global team has the technology, access and help they need to do their best work. You'll combine active listening, empathy and strong technical troubleshooting to resolve issues on your own, help maintain our core SaaS platforms, and play an active part in improving our internal IT solutions and automated workflows. What you'll do Be the primary point of contact for internal support requests coming through our IT help channels Diagnose and resolve hardware, software, network and application issues independently, with clear and empathetic communication Coordinate smooth onboarding and offboarding, including device setup, account provisioning and access management Maintain user guides, knowledge base articles and self-service runbooks so employees can help themselves Help administer our core SaaS platforms (Google Workspace, Okta, Kandji/Iru and Slack), keeping them healthy, compliant and properly access-controlled Action access requests using least-privilege principles and take part in routine access review certifications Track the hardware lifecycle, manage device inventory and coordinate zero-touch device improvements Spot recurring operational friction, work out root causes, and partner with technical teammates on design and implementation Build, test and deploy automated workflows using low-code tools (e.g. n8n, Gemini, Iru) and scripting to keep improving team productivity What we're looking for 2+ years in an IT Support, Helpdesk or IT Operations role in a modern, cloud-first environment Hands-on experience administering Google Workspace and identity platforms like Okta Familiarity with macOS and MDM tools (e.g. Kandji, Jamf or similar) A genuine desire to help others, with active listening skills and the ability to tailor support for technical and non-technical users The ability to work independently on routine issues, while knowing when to escalate and ask for help Clear written and verbal communication across chat, tickets and live interactions A curious mindset that digs into root causes rather than settling for temporary workarounds What will give you an edge? Demonstrated experience designing and implementing practical solutions with AI and workflow automation tools (e.g. n8n, Asana workflows, Zapier) Scripting experience to automate routine IT tasks What's in it for you? WFH set-up allowance: To ensure you have the right environment to work in, we will help you get set up within your first 3 months at UpGuard Monthly Lifestyle subsidy: Use this for financial, physical, and mental well-being $1500 USD annual Learning & Development allowance: To support your career development, all team members will be able to expense development opportunities against this allowance Annual leave: PTO plus two additional UpGuardian leave days to give you time to recharge your batteries. 18 weeks paid Parental Leave: Irrespective of parenting role Personal Leave Allowance: This includes sick & carer’s leave Fully remote working environment: While we have physical offices in Sydney & Hobart, we do not mandate compulsory attendance Top-spec hardware: All team members will be provided with top-spec laptops for their role Generative AI subsidy: UpGuard provides paid subscriptions for all team members to access generative AI tools to support their work. UpGuard is a Certified Great Place to Work® in the US, Australia, UK and India, establishing its position as a leading global technology employer. 99% of team members agree that UpGuard is a great place to work! Apply now to find out why! As an Equal Employment Opportunity and Affirmative Action Employer, qualified applicants will receive consideration for employment without regard to race, color, religion, sex, sexual orientation, gender perception or identity, national origin, age, marital status, protected veteran status, or disability status. Please Note: Not all roles can be performed from the United States. Please check your specific job listing to confirm its advertised location. If the role you are applying for is listed as based in the US, we are currently only able to support hiring in the following locations: CA, CO, FL, IL, MA, MD, MO, OR, PA, TX, WA, and DC. Before starting work with us, you will need to undertake a national police history check and reference checks.",
+      "tags": "Technical Support",
+      "track": "relocation",
+      "eligibility": "Target-country location; not India-remote eligible unless the employer confirms it. Visa sponsorship/relocation support is not yet verified",
+      "sponsor": false,
+      "date": "2026-12-16",
+      "type": "ops",
+      "score": 46
     },
     {
       "id": "jobicy-168889",
