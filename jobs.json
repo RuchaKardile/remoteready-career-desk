@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-20T08:34:26.620008+00:00",
+  "updated_at": "2026-12-21T09:24:22.257576+00:00",
   "lookback_days": 45,
   "jobs": [
     {
@@ -288,6 +288,25 @@
       "score": 64
     },
     {
+      "id": "himalayas-https://himalayas.app/companies/akamai-technologies/jobs/principal-business-systems-analyst",
+      "company": "Akamai Technologies",
+      "title": "Principal Business Systems Analyst",
+      "location": "India",
+      "salary": "Not disclosed",
+      "url": "https://himalayas.app/companies/akamai-technologies/jobs/principal-business-systems-analyst?utm_source=api",
+      "source_url": "https://himalayas.app/jobs",
+      "source": "Himalayas",
+      "description": "Are you ready to lead the transformation of customer engagement? Do you have a passion for shaping the future of digital support experiences? Join Our Customer Voice and Digital Engagement Team We drive Akamai's mission to provide valuable customer insights that fuel growth. Our team transforms customer engagement with Akamai by reducing friction, increasing retention, and enhancing support experiences. Partner with the best As the Principal BSA, you'll lead the transformation of our customer-facing community into a digital platform. You will collaborate with cross-functional teams to develop strategies that enhance the customer journey. Our culture of collaboration and data-driven insights will empower you to drive success across Akamai's global services. As a Business Systems Analyst Principal, you will be responsible for: Defining and executing the strategic vision to evolve our customer community into a digital engagement platform. Collaborating with Knowledge Base, Customer Voice, Project Managers, and Customer Success to align community with organizational goals. Driving enhancements in case, project, and success management within the community to boost customer engagement. Using data and customer insights to refine the digital services strategy and enhance user engagement. Managing the evolution of community features by integrating AI, chatbots, and self-service tools for seamless engagement. Leading cross-team projects, managing timelines, resources, and stakeholder communication to ensure successful program delivery Do what you love To be successful in this role you will: Bring 10+ years of experience in business systems analysis, focusing on digital transformation and customer platforms. Demonstrate ability to define and manage product roadmaps and lead large-scale digital initiatives from vision through execution. Have good understanding of customer engagement strategies, including case management, project management, and success management. Demonstrate exceptional communication skills, with experience in stakeholder management and driving cross-functional collaboration. Have expertise in Salesforce Experience Cloud administration or other CRM tools. Utilize expertise in data analysis and tools like Google Analytics, Tableau, Salesforce, and JIRA to optimize performance. Have experience with AI/ML integrations, chatbots, and digital self-service solutions. Work in a way that works for you FlexBase, Akamai's Global Flexible Working Program, is based on the principles that are helping us create the best workplace in the world. When our colleagues said that flexible working was important to them, we listened. We also know flexible working is important to many of the incredible people considering joining Akamai. FlexBase, gives 95% of employees the choice to work from their home, their office, or both (in the country advertised). This permanent workplace flexibility program is consistent and fair globally, to help us find incredible talent, virtually anywhere. We are happy to discuss working options for this role and encourage you to speak with your recruiter in more detail when you apply. Learn what makes Akamai a great place to work Connect with us on social and see what life at Akamai is like! We power and protect life online, by solving the toughest challenges, together. At Akamai, we're curious, innovative, collaborative and tenacious. We celebrate diversity of thought and we hold an unwavering belief that we can make a meaningful difference. Our teams use their global perspectives to put customers at the forefront of everything they do, so if you are people-centric, you'll thrive here. Working for you At Akamai, we will provide you with opportunities to grow, flourish, and achieve great things. Our benefit options are designed to meet your individual needs for today and in the future. We provide benefits surrounding all aspects of your life: Your health Your finances Your family Your time at work Your time pursuing other endeavors Our benefit plan options are designed to meet your individual needs and budget, both today and in the future. About us Akamai powers and protects life online. Leading companies worldwide choose Akamai to build, deliver, and secure their digital experiences helping billions of people live, work, and play every day. With the world's most distributed compute platform from cloud to edge we make it easy for customers to develop and run applications, while we keep experiences closer to users and threats farther away. Join us Are you seeking an opportunity to make a real difference in a company with a global reach and exciting services and clients? Come join us and grow with a team of people who will energize and inspire you! Originally posted on Himalayas",
+      "tags": "Digital-Product-Analyst, Customer-Experience-Systems-Analyst, Business-Systems-Analyst",
+      "track": "india",
+      "eligibility": "India is included in the listed candidate countries",
+      "sponsor": false,
+      "date": "2026-12-21",
+      "valid_until": 1803015494,
+      "type": "ba",
+      "score": 60
+    },
+    {
       "id": "himalayas-https://himalayas.app/companies/cision/jobs/business-systems-analyst-iii",
       "company": "Cision",
       "title": "Business Systems Analyst III",
@@ -417,25 +436,6 @@
       "sponsor": false,
       "date": "2026-11-24",
       "valid_until": 1800665714,
-      "type": "bi",
-      "score": 50
-    },
-    {
-      "id": "himalayas-https://himalayas.app/companies/kfc-global-careers/jobs/business-intelligence-analyst-i",
-      "company": "KFC Global Careers",
-      "title": "Business Intelligence Analyst I",
-      "location": "India",
-      "salary": "Not disclosed",
-      "url": "https://himalayas.app/companies/kfc-global-careers/jobs/business-intelligence-analyst-i?utm_source=api",
-      "source_url": "https://himalayas.app/jobs",
-      "source": "Himalayas",
-      "description": "As a member of the Data Platform Reliability Services team, this role is responsible for monitoring operational signals and ticket queues, troubleshooting and resolving routine production issues, and escalating more complex issues to senior team members and engineering teams. The analyst will also help identify recurring issues and opportunities to proactively improve platform reliability. This is an early-career role designed for someone who has a strong technical aptitude, enjoys troubleshooting problems, and is interested in developing their skills in data platforms, cloud technologies, automation, and reliability operations. The Day-to-Day Monitor Data Platform services, alerts, and support queues, ensuring incidents and service requests are acknowledged, prioritized, and addressed within established SLAs. • Triage, troubleshoot, and resolve production issues using established procedures, technical documentation, and available monitoring and support tools. • Escalate issues when appropriate, gathering relevant technical information and working with senior Reliability and engineering team members through resolution. • Identify recurring incidents and operational patterns and contribute to proactive solutions that reduce repeat issues and improve Mean Time to Resolution (MTTR). • Maintain operational documentation and runbooks to improve troubleshooting, escalation, and resolution of common Data Platform issues. Additional Responsibilities Support and coordinate production deployments and change activities as experience and knowledge of the Data Platform grows. • Communicate and coordinate incident status, service impacts, and resolution progress across technical teams and business partners. • Partner with senior Reliability team members on automation and process improvements that reduce manual work and improve operational efficiency. • Explore and apply AI-enabled tools and automation to improve monitoring, troubleshooting, documentation, and other Data Platform Reliability activities. Originally posted on Himalayas",
-      "tags": "Business-Intelligence-Analyst, Reliability-Data-Analyst, Site-Reliability-Analyst, Data-Operations-Analyst, Technical-Support-Engineer",
-      "track": "india",
-      "eligibility": "India is included in the listed candidate countries",
-      "sponsor": false,
-      "date": "2026-11-24",
-      "valid_until": 1800681054,
       "type": "bi",
       "score": 50
     },
@@ -571,25 +571,6 @@
       "date": "2026-12-15",
       "type": "ops",
       "score": 48
-    },
-    {
-      "id": "jobicy-168889",
-      "external_id": "168889",
-      "company": "Rocket Money",
-      "title": "Customer Support Operations Analyst",
-      "location": "USA",
-      "salary": "55000–75000 USD / yearly",
-      "url": "https://jobicy.com/jobs/168889-customer-support-operations-analyst",
-      "source_url": "https://jobicy.com/jobs/168889-customer-support-operations-analyst",
-      "source": "Jobicy",
-      "description": "ABOUT ROCKET MONEY 🔮 Rocket Money's mission is to meaningfully improve the financial prosperity of millions of people. We give members a unique understanding of their finances and offer a suite of valuable services that save them time and money, ultimately giving them a leg up on their financial journey. ABOUT THE TEAM 🤝 The Customer Experience (CX) team is at the heart of our commitment to exceptional member experiences. Within CX, our Enablement team supports the tools and systems that help every part of the organization deliver on that promise. ABOUT THE ROLE 🎉 Intercom is where our member conversations happen, so you'll lead how our workspace is set up and run. You'll do that alongside teammates in Customer Support, data, knowledge, training, and BPO enablement who depend on it. The Customer Support Operations Analyst keeps our Intercom workspace healthy, measurable, and easy to work in. You'll manage the day-to-day configuration, and you'll use data to decide what to change and prove whether it worked. You'll also be a visible voice for CX. You'll explain what's changing and why to leaders, Team Leaders, partner teams, and vendors, and you'll teach others to work in Intercom so the knowledge lives with the team and not in one person's head. IN THIS ROLE, YOU'LL: Run the Intercom workspace, together with a team Maintain and improve Intercom configuration: inbox setup, conversation routing, rules, roles and seat management, macros, tags, and workspace consolidation Build and tune Fin (”Penny”) automation, including Procedures, user attributes, and data connectors, in partnership with Engineering and Data Keep Help Center articles accurate and aligned with product and policy changes Document how our workspace is set up and why, so any trained teammate can cover, review, or take over a task Support broader CX Enablement initiatives Take on projects beyond the Intercom workspace, such as process improvement, tooling, training, knowledge, and BPO enablement, based on where the team needs the most help Back up teammates in their areas, and have them back you up, so coverage never depends on one person Join cross-functional initiatives with Product, Engineering, Data, and Customer Support, and bring what you learn back to the team Share what you're working on at team syncs and keep project documentation current, so any analyst can pick up an initiative midstream Make data-informed decisions Analyze Intercom and Looker data (automation rate, Fin/Penny CSAT, deflection, routing accuracy, first response time, volume by inbox) to find root causes and size opportunities Define the metrics needed to show whether a workflow, automation, or routing change worked, and report on results after launch Turn trends into clear recommendations, including what to change, what to stop, and what to test next Run small experiments and A/B comparisons on Penny and routing changes, and share what you learned either way Communicate and present Present findings, recommendations, and workspace changes to CX leaders and Team Leaders in team meetings, leadership reviews, and team-wide sessions Write short, clear guidance for frontline teams on what's changing in Intercom, when, and what to do differently Facilitate working sessions and trainings on Intercom, from new-feature walkthroughs to office hours ABOUT YOU 🦄 Preferred qualifications 2+ years of process improvement, operations, or analyst experience Hands-on experience administering Intercom (inboxes, rules, workflows, seats and permissions) or a comparable support platform Comfort with data. You can pull it, question it, and explain what's moving and why, using Looker or similar tools Experience presenting to leaders, cross-functional partners, or vendors, and writing guidance people actually read Experience in a B2C technology company, and with AI agents or automation such as Fin You might be a great fit if you: Like making systems easier for other people to use, and you document as you go Share ownership well. You pair up, hand off cleanly, and teach what you know Ask \"how do we know that worked?\" before and after every change Stay calm and clear when a workspace change affects a lot of people at once Build strong working relationships with vendors, partner teams, and leaders WE OFFER 💫 Health, Dental & Vision Plans Life Insurance Long/Short Term Disability Competitive Pay 401k Matching Team Member Stock Purchasing Program (TMSPP) Learning & Development Opportunities Tuition Reimbursement Unlimited PTO Daily Lunch, Snacks & Coffee (in-office only) Commuter benefits (in-office only) Additional information: Salary range of $55,000 - $75,000/year + bonus + benefits. Base pay offered may vary depending on job-related knowledge, skills, and experience. This job description is an outline of the primary responsibilities of this position and may be modified at the discretion of the company at any time. Decisions related to employment are not based on race, color, religion, national origin, sex, physical or mental disability, sexual orientation, gender identity or expression, age, military or veteran status or any other characteristic protected by state or federal law. The company provides reasonable accommodations to qualified individuals with disabilities in accordance with applicable state and federal laws. The information regarding compensation and other benefits included in this paragraph is the company’s current, good faith estimate at the time of posting. [Compensation and benefits are subject to modification from time to time as the Company, in its sole and exclusive discretion, deems appropriate.] The Company may determine during its future reviews of the proposed compensation and benefits provided for this position, that the compensation and benefits for such position should be reduced. In no event will the Company reduce the compensation for the position to a level below the applicable jurisdictional minimum wage rate for the position. Los Angeles County and San Francisco Candidates only: qualified applicants with arrest or conviction records will be considered for employment per the Fair Chance Ordinance and the Fair Chance Initiative for Hiring.",
-      "tags": "Customer Support & Success",
-      "track": "relocation",
-      "eligibility": "Target-country location; not India-remote eligible unless the employer confirms it. Visa sponsorship/relocation support is not yet verified",
-      "sponsor": false,
-      "date": "2026-12-14",
-      "type": "ops",
-      "score": 46
     },
     {
       "id": "asymmetri-business-analyst-2026",
